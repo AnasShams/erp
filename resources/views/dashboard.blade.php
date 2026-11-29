@@ -1,0 +1,43 @@
+@extends('layouts.app')
+@section('title', 'Dashboard')
+@section('content')
+<h1>Dashboard</h1>
+<div class="grid">
+    <div class="stat"><div class="n">{{ $productCount }}</div><div class="l">Products</div></div>
+    <div class="stat"><div class="n">{{ $partnerCount }}</div><div class="l">Customers & suppliers</div></div>
+    <div class="stat"><div class="n">{{ $openSales }}</div><div class="l">Open sales orders</div></div>
+    <div class="stat"><div class="n">{{ $openPurchases }}</div><div class="l">Open purchase orders</div></div>
+    @can('invoice.view_customer')<div class="stat"><div class="n">{{ number_format($receivable, 2) }}</div><div class="l">Customers owe us</div></div>@endcan
+    @can('invoice.view_vendor')<div class="stat"><div class="n">{{ number_format($payable, 2) }}</div><div class="l">We owe suppliers</div></div>@endcan
+</div>
+<div class="cols">
+    <div class="card">
+        <h2>Low stock</h2>
+        @forelse ($lowStock as $p)
+            <div>{{ $p->sku }} · {{ $p->name }} <span class="low">{{ rtrim(rtrim(number_format((float) $p->on_hand, 3), '0'), '.') ?: '0' }}</span> <span class="muted">(reorder at {{ rtrim(rtrim($p->reorder_level, '0'), '.') }})</span></div>
+        @empty
+            <div class="muted">Nothing below its reorder level.</div>
+        @endforelse
+    </div>
+    @if (auth()->user()->can('sales.view'))
+    <div class="card">
+        <h2>Recent sales orders</h2>
+        @forelse ($recentSales as $o)
+            <div><a href="{{ route('sales.show', $o) }}">{{ $o->number }}</a> · {{ $o->partner->name }} · {{ number_format($o->total, 2) }} @include('partials.status', ['status' => $o->status])</div>
+        @empty
+            <div class="muted">No orders yet.</div>
+        @endforelse
+    </div>
+    @endif
+    @if (auth()->user()->can('purchase.view'))
+    <div class="card">
+        <h2>Recent purchase orders</h2>
+        @forelse ($recentPurchases as $o)
+            <div><a href="{{ route('purchases.show', $o) }}">{{ $o->number }}</a> · {{ $o->partner->name }} · {{ number_format($o->total, 2) }} @include('partials.status', ['status' => $o->status])</div>
+        @empty
+            <div class="muted">No orders yet.</div>
+        @endforelse
+    </div>
+    @endif
+</div>
+@endsection

@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\Auditable;
+use Illuminate\Database\Eloquent\Model;
+
+class SalesOrder extends Model
+{
+    use Auditable;
+
+    protected $fillable = ['number', 'partner_id', 'warehouse_id', 'order_date', 'status', 'notes', 'total', 'user_id'];
+
+    protected $casts = ['order_date' => 'date', 'total' => 'decimal:2'];
+
+    public function partner()
+    {
+        return $this->belongsTo(Partner::class);
+    }
+
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function lines()
+    {
+        return $this->hasMany(SalesOrderLine::class);
+    }
+
+    public function invoice()
+    {
+        return $this->hasOne(Invoice::class)->where('status', '!=', 'cancelled');
+    }
+}

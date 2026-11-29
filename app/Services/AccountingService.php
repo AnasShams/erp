@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Account;
+use App\Models\JournalEntry;
+use DomainException;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Double-entry bookkeeping. Every business event becomes a journal entry
+ * whose debits equal its credits, otherwise it is rejected.
+ *
+ * Line format: ['account' => '1100', 'debit' => 100, 'credit' => 0, 'description' => '...']
+ */
+class AccountingService
+{
+    public function post(string $memo, array $lines, ?Model $source = null, ?string $date = null): JournalEntry
+    {
+        $lines = collect($lines)
+            ->map(fn ($l) => [
+                'account'     => (string) $l['account'],
+                'debit'       => round((float) ($l['debit'] ?? 0), 2),
+                'credit'      => round((float) ($l['credit'] ?? 0), 2),
+                'description' => $l['description'] ?? null,
+            ])
+            ->filter(fn ($l) => $l['debit'] > 0 || $l['credit'] > 0)
+            ->values();
+
+        $debit  = round($lines->sum('debit'), 2);
+        $credit = round($lines->sum('credit'), 2);
+
+        if ($lines->count() < 2 || $debit <= 0 || abs($debit - $credit) > 0.004) {
+            throw new DomainException("Journal entry is not balanced (debit {$debit} vs credit {$credit}).");
+        }
+
+        return DB::transaction(function () use ($memo, $lines, $source, $date) {
+            $entry = JournalEntry::create([
+                'number'      => Numbering::next('JE'),
+                'date'        => $date ?? now()->toDateString(),
+                'memo'        => $memo,
+                'source_type' => $source?->getMorphClass(),
+                'source_id'   => $source?->getKey(),
+                'user_id'     => auth()->id(),
+            ]);
+
+            foreach ($lines as $line) {
+                $account = Account::where('code', $line['account'])->first();
+                if (! $account) {
+                    throw new DomainException("Unknown account code {$line['account']}.");
+                }
+
+                $entry->lines()->create([
+                    'account_id'  => $account->id,
+                    'debit'       => $line['debit'],
+                    'credit'      => $line['credit'],
+                    'description' => $line['description'],
+                ]);
+            }
+
+            return $entry;
+        });
+    }
+
+    /**
+     * Cancel an entry by posting an opposite one (debits and credits swapped).
+     * History is never edited or deleted: the original stays, the reversal is a new entry.
+     */
+    public function reverse(JournalEntry $entry, string $memo): JournalEntry
+    {
+        return DB::transaction(function () use ($entry, $memo) {
+            $entry = JournalEntry::whereKey($entry->id)->lockForUpdate()->firstOrFail();
+
+            if ($entry->reversal_of_id) {
+                throw new DomainException("{$entry->number} is itself a reversal and cannot be reversed again.");
+            }
+            if ($entry->reversal()->exists()) {
+                throw new DomainException("{$entry->number} has already been reversed.");
+            }
+
+            $reversal = JournalEntry::create([
+                'number'         => Numbering::next('JE'),
+                'date'           => now()->toDateString(),
+                'memo'           => $memo,
+                'source_type'    => $entry->source_type,
+                'source_id'      => $entry->source_id,
+                'user_id'        => auth()->id(),
+                'reversal_of_id' => $entry->id,
+            ]);
+
+            foreach ($entry->lines as $line) {
+                $reversal->lines()->create([
+                    'account_id'  => $line->account_id,
+                    'debit'       => $line->credit,
+                    'credit'      => $line->debit,
+                    'description' => $line->description,
+                ]);
+            }
+
+            return $reversal;
+        });
+    }
+
+    /** Entries a document created that are still in force (not reversed, not reversals themselves). */
+    public function activeEntriesFor(Model $source): Collection
+    {
+        return JournalEntry::where('source_type', $source->getMorphClass())
+            ->where('source_id', $source->getKey())
+            ->whereNull('reversal_of_id')
+            ->whereDoesntHave('reversal')
+            ->get();
+    }
+
+    /** Total debits and credits per account. In a healthy ledger both columns add up equal. */
+    public function trialBalance(): Collection
+    {
+        return Account::query()
+            ->leftJoin('journal_lines', 'journal_lines.account_id', '=', 'accounts.id')
+            ->select(
+                'accounts.id',
+                'accounts.code',
+                'accounts.name',
+                'accounts.type',
+                DB::raw('COALESCE(SUM(journal_lines.debit), 0) as debit'),
+                DB::raw('COALESCE(SUM(journal_lines.credit), 0) as credit')
+            )
+            ->groupBy('accounts.id', 'accounts.code', 'accounts.name', 'accounts.type')
+            ->orderBy('accounts.code')
+            ->get();
+    }
+}

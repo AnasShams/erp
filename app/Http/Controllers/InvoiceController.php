@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Concerns\HandlesActions;
+use App\Models\Invoice;
+use App\Models\Payment;
+use App\Services\InvoiceService;
+use Illuminate\Http\Request;
+
+class InvoiceController extends Controller
+{
+    use HandlesActions;
+
+    public function index(Request $request)
+    {
+        $invoices = Invoice::with('partner')
+            ->whereIn('type', $this->visibleTypes())
+            ->when($request->type, fn ($q, $t) => $q->where('type', $t))
+            ->when($request->status, fn ($q, $s) => $q->where('status', $s))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('invoices.index', compact('invoices'));
+    }
+
+    public function show(Invoice $invoice)
+    {
+        abort_unless(in_array($invoice->type, $this->visibleTypes(), true), 403);
+
+        $invoice->load(['partner', 'payments', 'salesOrder', 'purchaseOrder']);
+
+        return view('invoices.show', compact('invoice'));
+    }
+
+    /** Sales sees customer invoices, purchasing sees vendor bills, accountant and admin see both. */
+    private function visibleTypes(): array
+    {
+        $user = auth()->user();
+        $types = [];
+        if ($user->can('invoice.view_customer')) {
+            $types[] = 'customer';
+        }
+        if ($user->can('invoice.view_vendor')) {
+            $types[] = 'vendor';
+        }
+        abort_if($types === [], 403);
+
+        return $types;
+    }
+
+    public function void(Invoice $invoice, InvoiceService $service)
+    {
+        return $this->run(fn () => $service->void($invoice), "{$invoice->number} voided and its accounting entry reversed.");
+    }
+
+    public function reversePayment(Payment $payment, InvoiceService $service)
+    {
+        return $this->run(fn () => $service->reversePayment($payment), 'Payment reversed and the balance reopened.');
+    }
+
+    public function pay(Request $request, Invoice $invoice, InvoiceService $service)
+    {
+        $data = $request->validate([
+            'amount'       => 'required|numeric|gt:0',
+            'method'       => 'required|in:cash,bank',
+            'payment_date' => 'required|date',
+            'reference'    => 'nullable|string|max:100',
+        ]);
+
+        return $this->run(
+            fn () => $service->pay($invoice, (float) $data['amount'], $data['method'], $data['reference'] ?? null, $data['payment_date']),
+            'Payment recorded and posted to accounting.'
+        );
+    }
+}
