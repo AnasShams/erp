@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Account;
 use App\Models\JournalEntry;
+use App\Models\PeriodClosing;
 use App\Support\Money;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,8 @@ class AccountingService
         if ($lines->count() < 2 || Money::cmp($debit, 0) <= 0 || Money::cmp($debit, $credit) !== 0) {
             throw new DomainException("Journal entry is not balanced (debit {$debit} vs credit {$credit}).");
         }
+
+        $this->assertOpen($date ?? now()->toDateString());
 
         return DB::transaction(function () use ($memo, $lines, $source, $date) {
             $entry = JournalEntry::create([
@@ -102,6 +105,15 @@ class AccountingService
 
             return $reversal;
         });
+    }
+
+    /** No entry may be dated on or before the date the books are closed through. */
+    public function assertOpen(string $date): void
+    {
+        $closed = PeriodClosing::closedThrough();
+        if ($closed && substr($date, 0, 10) <= $closed) {
+            throw new DomainException("The books are closed through {$closed}; nothing can be posted on or before that date.");
+        }
     }
 
     /** Entries a document created that are still in force (not reversed, not reversals themselves). */

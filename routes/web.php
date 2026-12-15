@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\BankController;
 use App\Http\Controllers\ClientAccessController;
+use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\FirmClientController;
 use App\Http\Controllers\AuditLogController;
@@ -147,6 +149,13 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
             Route::post('journal', [AccountingController::class, 'store'])->name('journal.store')->middleware('can:journal.create');
             Route::get('journal/{entry}', [AccountingController::class, 'show'])->name('journal.show')->middleware('can:accounting.view');
             Route::post('journal/{entry}/reverse', [AccountingController::class, 'reverse'])->name('journal.reverse')->middleware('can:journal.reverse');
+            Route::get('periods', [PeriodController::class, 'index'])->name('periods')->middleware('can:period.close');
+            Route::post('periods', [PeriodController::class, 'store'])->name('periods.store')->middleware('can:period.close');
+            Route::get('bank', [BankController::class, 'index'])->name('bank')->middleware('can:bank.reconcile');
+            Route::post('bank/import', [BankController::class, 'import'])->name('bank.import')->middleware('can:bank.reconcile');
+            Route::post('bank/auto-match', [BankController::class, 'autoMatch'])->name('bank.auto')->middleware('can:bank.reconcile');
+            Route::post('bank/{line}/match', [BankController::class, 'match'])->name('bank.match')->middleware('can:bank.reconcile');
+            Route::post('bank/{line}/unmatch', [BankController::class, 'unmatch'])->name('bank.unmatch')->middleware('can:bank.reconcile');
             Route::get('profit-loss', [AccountingController::class, 'profitLoss'])->name('pl')->middleware('can:accounting.view');
             Route::get('balance-sheet', [AccountingController::class, 'balanceSheet'])->name('bs')->middleware('can:accounting.view');
             Route::get('ageing', [AccountingController::class, 'ageing'])->name('ageing');

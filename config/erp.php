@@ -76,6 +76,8 @@ $config = [
         'user.manage'             => 'Manage companies and users, see roles',
         'audit.view'              => 'View the audit log',
         'client.access'           => 'Open client organisations granted to your firm',
+        'period.close'            => 'Close and reopen accounting periods',
+        'bank.reconcile'          => 'Import bank statements and match them to the books',
     ],
 
     'permissions' => [
@@ -97,7 +99,7 @@ $config = [
         ],
 
         'accountant' => array_merge($allViews, [
-            'invoice.pay', 'invoice.void', 'payment.reverse', 'journal.create', 'journal.reverse', 'client.access',
+            'invoice.pay', 'invoice.void', 'payment.reverse', 'journal.create', 'journal.reverse', 'client.access', 'period.close', 'bank.reconcile',
         ]),
     ],
 ];

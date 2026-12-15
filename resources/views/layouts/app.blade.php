@@ -21,6 +21,8 @@
             ['accounting.accounts', 'Chart of accounts', 'accounting.accounts', 'accounting.view', 'module.accounting'],
             ['accounting.journal', 'Journal', 'accounting.journal*', 'accounting.view', 'module.accounting'],
             ['accounting.trial', 'Trial balance', 'accounting.trial', 'accounting.view', 'module.accounting'],
+            ['accounting.bank', 'Bank reconciliation', 'accounting.bank', 'bank.reconcile', 'module.accounting'],
+            ['accounting.periods', 'Close periods', 'accounting.periods', 'period.close', 'module.accounting'],
             ['accounting.pl', 'Profit and loss', 'accounting.pl', 'accounting.view', 'module.accounting'],
             ['accounting.bs', 'Balance sheet', 'accounting.bs', 'accounting.view', 'module.accounting'],
             ['accounting.ageing', 'Receivables ageing', 'accounting.ageing', 'invoice.view_customer', 'module.accounting'],
