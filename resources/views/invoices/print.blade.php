@@ -26,5 +26,6 @@ table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:6px 8px;bo
     @if ((float) $invoice->paid > 0)<tr><td>Paid</td><td class="num">-{{ number_format($invoice->paid, 2) }}</td></tr>@endif
     <tr><td><strong>Balance due</strong></td><td class="num"><strong>{{ number_format($invoice->balance, 2) }}</strong></td></tr>
 </table>
+@if ($qr)<div style="margin-top:16px">{!! $qr !!}</div>@endif
 @foreach ($invoice->creditNotes as $n)<p>Credit note {{ $n->number }} ({{ $n->credit_date->format('Y-m-d') }}): {{ $n->reason }}, {{ number_format($n->total, 2) }} including VAT {{ number_format($n->tax, 2) }}.</p>@endforeach
 </body></html>

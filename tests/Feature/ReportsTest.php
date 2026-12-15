@@ -79,4 +79,34 @@ class ReportsTest extends TestCase
 
         $this->actingAs(User::where('role', 'purchasing')->firstOrFail())->get("/invoices/{$invoice->id}/print")->assertForbidden();
     }
+
+    public function test_zatca_qr_payload_matches_the_published_example_and_decodes_back(): void
+    {
+        $payload = \App\Support\ZatcaQr::payload('Bobs Records', '310122393500003', '2022-04-25T15:30:00Z', '1000.00', '150.00');
+        $this->assertSame('AQxCb2JzIFJlY29yZHMCDzMxMDEyMjM5MzUwMDAwMwMUMjAyMi0wNC0yNVQxNTozMDowMFoEBzEwMDAuMDAFBjE1MC4wMA==', $payload);
+
+        // Arabic names are counted in bytes, not characters.
+        $raw = base64_decode(\App\Support\ZatcaQr::payload('شركة', '300000000000003', '2026-01-01T00:00:00Z', '115.00', '15.00'));
+        $this->assertSame(strlen('شركة'), ord($raw[1]));
+        $this->assertSame('شركة', substr($raw, 2, ord($raw[1])));
+    }
+
+    public function test_customer_invoice_shows_a_qr_only_when_the_company_has_a_vat_number_and_never_on_bills(): void
+    {
+        $invoice = $this->sale();
+        $accountant = User::where('role', 'accountant')->firstOrFail();
+
+        $this->actingAs($accountant)->get("/invoices/{$invoice->id}/print")->assertOk()->assertSee('<svg', false);
+
+        Company::findOrFail(Tenant::id())->update(['settings' => ['vat' => ['rate' => '15']]]);
+        $this->get("/invoices/{$invoice->id}/print")->assertOk()->assertDontSee('<svg', false);
+    }
+
+    public function test_vat_number_must_look_like_a_saudi_one(): void
+    {
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $company = Company::findOrFail(Tenant::id());
+        $this->actingAs($admin)->put("/companies/{$company->id}/tax", ['vat_rate' => '15', 'vat_number' => '12345'])->assertSessionHasErrors('vat_number');
+        $this->put("/companies/{$company->id}/tax", ['vat_rate' => '15', 'vat_number' => '300111222333003'])->assertSessionHasNoErrors();
+    }
 }

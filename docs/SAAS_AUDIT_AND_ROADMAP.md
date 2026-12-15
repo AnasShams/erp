@@ -329,3 +329,10 @@ No browser run, no load test, no production environment (none exists), no review
 - Credit notes now take their share of the document's own VAT (in proportion), so they are right for mixed documents; a full credit returns exactly the VAT charged.
 - Existing documents and products count as standard-rated. A change to a product's treatment affects only documents created afterwards.
 - Left for later: more than one standard rate (only the company rate), treatment overridden per order line, credit notes split by treatment in the report, reverse-charge and imports, VAT on stock adjustments and expenses.
+
+**ZATCA QR code** (Phase 1 of e-invoicing, no migration):
+- The print page of a customer invoice shows the QR code ZATCA requires: seller name, VAT number, date and time (UTC), total with VAT and VAT amount, in tag-length-value form (`App\Support\ZatcaQr`). The payload is tested against the published example and counts Arabic names in bytes. It shows only when the company has a VAT number; bills never get one.
+- The VAT number is now validated (15 digits, starting and ending with 3).
+- New dependency: `bacon/bacon-qr-code` (pure PHP, SVG output, no extensions).
+- shortcut: this is the simplified-invoice QR only. Phase 2 (signed XML, invoice hash and chain, ZATCA certificate, clearance of standard invoices and reporting within 24 hours of simplified ones, ZATCA's own QR with signature) needs a ZATCA developer-portal account and a certificate decision, and is not started. The timestamp is the moment the invoice record was created, not a separate issue time.
+- Not related to this change: `composer audit` reports advisories on `laravel/framework` and a few other packages that were already installed. Run `composer update` and the test suite soon.

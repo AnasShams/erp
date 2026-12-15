@@ -26,7 +26,7 @@ class CompanyController extends Controller
     public function tax(Request $request, Company $company)
     {
         abort_unless($company->organization_id === $request->user()->currentOrganizationId(), 404);
-        $data = $request->validate(['vat_rate' => 'required|numeric|between:0,100', 'vat_number' => 'nullable|string|max:30']);
+        $data = $request->validate(['vat_rate' => 'required|numeric|between:0,100', 'vat_number' => ['nullable', 'regex:/^3\d{13}3$/']], ['vat_number.regex' => 'A Saudi VAT number has 15 digits, starting and ending with 3.']);
 
         $company->update(['settings' => array_replace($company->settings ?? [], ['vat' => ['rate' => $data['vat_rate'], 'number' => $data['vat_number'] ?? null]])]);
 

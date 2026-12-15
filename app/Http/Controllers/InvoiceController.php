@@ -68,7 +68,13 @@ class InvoiceController extends Controller
         $lines = $invoice->sales_order_id ? \App\Models\SalesOrderLine::where('sales_order_id', $invoice->sales_order_id)->with('product')->get()->map(fn ($l) => [$l->product->name, $l->quantity, $l->unit_price, $l->line_total])
             : \App\Models\PurchaseOrderLine::where('purchase_order_id', $invoice->purchase_order_id)->with('product')->get()->map(fn ($l) => [$l->product->name, $l->quantity, $l->unit_cost, $l->line_total]);
 
-        return view('invoices.print', ['invoice' => $invoice, 'lines' => $lines, 'company' => \App\Models\Company::findOrFail(\App\Support\Tenant::id())]);
+        $company = \App\Models\Company::findOrFail(\App\Support\Tenant::id());
+        $vatNo = $company->settings['vat']['number'] ?? null;
+        $qr = $invoice->type === 'customer' && $vatNo
+            ? \App\Support\ZatcaQr::svg(\App\Support\ZatcaQr::payload($company->name, $vatNo, $invoice->created_at->utc()->format('Y-m-d\\TH:i:s\\Z'), (string) $invoice->total, (string) $invoice->tax))
+            : null;
+
+        return view('invoices.print', ['invoice' => $invoice, 'lines' => $lines, 'company' => $company, 'qr' => $qr]);
     }
 
     public function credit(Request $request, Invoice $invoice, InvoiceService $service)
