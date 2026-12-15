@@ -25,3 +25,19 @@ This is where you, the product owner, see every organisation and can suspend one
 3. **Delete both variables afterwards.** They are only used while no platform account exists.
 
 On a machine with a shell: `php artisan platform:create-user you@example.com --role=owner` (asks for the password). Roles: `owner` and `admin` can suspend or reactivate; `support` can only look.
+
+## Wiping test data (organisations, users, businesses)
+Use this when the live site is full of your own test signups and you want a clean start. It deletes every organisation, company, user, invitation, subscription, access grant and all business records. It **keeps** the plans, the platform owner account and the code, and signs everyone out.
+
+1. In the Render dashboard open the database `erp-db` > **Connections** and copy the **External Database URL**. Never commit it or paste it into a chat.
+2. From the project folder on your machine, first look (nothing is deleted without the confirm flag; it prints the target and the counts):
+   ```bash
+   DB_URL='<the external url>' php artisan erp:wipe-tenant-data
+   ```
+3. Check the database name it printed is the Render one, then run it for real, repeating that exact name:
+   ```bash
+   DB_URL='<the external url>' php artisan erp:wipe-tenant-data --confirm-database=<that database name>
+   ```
+4. Open the site and register again.
+
+This cannot be undone and there is no backup on the free database. Never run it against a database with real customers. Locally, `php artisan migrate:fresh --seed --force` resets `erp_saas` to the demo data instead.
