@@ -65,6 +65,26 @@ class OnboardingTest extends TestCase
         Notification::assertSentTo(User::where('email', 'admin@erp.test')->first(), ResetPassword::class);
     }
 
+    public function test_the_notice_after_signup_is_visible_on_the_signed_out_sign_in_page(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        Notification::fake();
+
+        $this->followingRedirects()->signup(['email' => 'admin@erp.test'])->assertSee('Check your email');
+    }
+
+    public function test_editing_yourself_needs_no_role_and_cannot_change_role_or_status(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $admin = User::where('email', 'admin@erp.test')->first();
+
+        $this->actingAs($admin)->get("/users/{$admin->id}/edit")->assertOk()->assertSee('cannot be changed')->assertDontSee('name="is_active"', false);
+        $this->put("/users/{$admin->id}", ['name' => 'Renamed', 'email' => $admin->email])->assertRedirect(route('users.index'));
+
+        $admin->refresh();
+        $this->assertSame(['Renamed', 'admin', true], [$admin->name, $admin->role, (bool) $admin->is_active]);
+    }
+
     public function test_weak_passwords_are_refused(): void
     {
         $this->signup(['password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');

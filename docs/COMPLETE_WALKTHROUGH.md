@@ -298,7 +298,7 @@ Sign out first. This part makes a second, separate organisation. **Before Parts 
 | 14.3 | Find the verification link (0.1) and open it | verified; you reach the dashboard. Banner "Free trial: 14 days left" | |
 | 14.4 | Look at the left menu | Users, Companies, Plan & usage, Accountant access, Support access, Roles & permissions. No "Clients" | |
 | 14.5 | Plan & usage | Business plan, trialing, ends in 14 days; limits with usage (users 1 of 25, companies 1 of 5) | |
-| 14.6 | Sign out. Register again with the same email | refused: already used | |
+| 14.6 | Sign out. Register again with the same email and any password | back at the sign-in page with the same notice as a new signup ("Check your email..."). No second account is made, and a password-reset link goes to that address (see the log). This is deliberate: the form must not reveal which emails have accounts. Signing in with the first account's own password still opens that first account | |
 | 14.7 | `/forgot-password` with `owner1@test.local`; open the reset link from the log; set a new password; sign in | works; open the same reset link again: refused | |
 | 14.8 | As owner1 you have an empty company. Products > New product "Test item", price 10 | works, and VAT for this company is 0 (the demo's rate does not apply here) | |
 
@@ -311,12 +311,12 @@ Sign out first. This part makes a second, separate organisation. **Before Parts 
 | 15.3 | Open the same invitation link again | refused: used or expired | |
 | 15.4 | As owner1 invite `second@test.local`, then press Resend | a new link; the old link no longer works | |
 | 15.5 | Revoke an open invitation, then try its link | refused | |
-| 15.6 | Roles & permissions > create a role "Cashier" with only the invoice view and pay permissions | listed | |
-| 15.7 | Users > edit a user: give the role Cashier | that person sees only invoices and can record a payment but not void | |
+| 15.6 | Roles & permissions | a read-only table of the built-in roles (Owner, Admin, Sales, Purchasing, Warehouse, Accountant) and what each may do. You cannot create roles: custom roles are not built | |
+| 15.7 | Users > edit the clerk: change the role to Accountant, then to Warehouse | the clerk's menu changes to match each role the next time they load a page | |
 | 15.8 | In the user form, look at the role list | no "Owner" (it exists only from signup) | |
 | 15.9 | Companies > create "Zaid Branch". Give the clerk access to it only. Sign in as the clerk | the clerk opens only the branch and sees only its data | |
 | 15.10 | As the clerk type `/users`, `/companies`, `/subscription` | forbidden | |
-| 15.11 | As owner1: Users > edit yourself: untick Active, change role to Sales > Save | ignored: you stay an active owner | |
+| 15.11 | As owner1: Users > edit yourself | role shows "Owner (given at signup, cannot be changed)" and there is no Active tick box, only a note that your own role and status cannot be changed. Name, email and password can be changed. Editing another person shows the Active tick box and a role list | |
 | 15.12 | Audit log, filter by a record type | who changed what, with the old and the new values, and the user | |
 
 ## Part 16: plans, trial and limits
@@ -348,7 +348,7 @@ Use two profiles. The **client** is Demo Organisation (sign in as admin, who has
 | 17.7 | Try to create a journal entry or edit a product. Type `/users`, `/audit`, `/access` | changes refused (look only); the other three are forbidden | |
 | 17.8 | As admin: Audit log and the Accountant access activity list | "opened" appears with the firm's person | |
 | 17.9 | As admin: **End access**. As the firm press any link | sent to Clients with "Your access to that client has ended" | |
-| 17.10 | As the firm: request again; as admin approve with **Sales** and Accounting, untick Look only. As the firm open it and create a product | allowed; in the client's Audit log the entry has a **Via** column naming Numbers & Co | |
+| 17.10 | After 17.9 the client is gone from the firm's Clients list; that is expected, because the list shows only clients with live access. As admin, copy the code again (Accountant access). As the firm, Clients > "Ask a client for access": enter the code > Send request. As admin approve with **Sales** and Accounting, untick Look only. The client reappears for the firm; open it and create a product | allowed; in the client's Audit log the entry has a **Via** column naming Numbers & Co | |
 | 17.11 | As the firm's owner: Clients > "Who may open each client": tick only yourself > Save. Invite a colleague to the firm and sign in as them | the colleague no longer sees that client; you still do | |
 | 17.12 | As the firm: **Back to my firm** | your own books again | |
 | 17.13 | As the firm: type the client's `/support` or `/access` while inside | forbidden | |
@@ -422,6 +422,7 @@ When you are finished on Render, run the wipe (0.2 step 2) so the public site is
 
 ### What is NOT built (do not promise these in a demo)
 - ZATCA **Phase 2**: signed XML, certificates, sending to ZATCA. Only the QR code exists.
+- Custom roles: only the six built-in roles exist, shown read-only.
 - Arabic and right-to-left screens (planned last). English only.
 - Online payments and billing (plans are changed by hand in the platform portal). No payment provider.
 - Real email: links appear only in the log until a mail provider is connected.

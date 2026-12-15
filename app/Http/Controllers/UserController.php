@@ -58,7 +58,7 @@ class UserController extends Controller
         $data = $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
-            'role'     => [$user->role === 'owner' ? 'nullable' : 'required', Rule::in($this->assignableRoles())],
+            'role'     => [$user->role === 'owner' || $user->id === auth()->id() ? 'nullable' : 'required', Rule::in($this->assignableRoles())],
             'password' => 'nullable|string|min:8',
         ]);
         $data['is_active'] = $request->boolean('is_active');
