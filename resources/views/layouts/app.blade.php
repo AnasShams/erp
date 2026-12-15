@@ -25,6 +25,7 @@
             ['users.index', 'Users', 'users.*', 'user.manage'],
             ['subscription.show', 'Plan & usage', 'subscription.*', 'user.manage'],
             ['access.index', 'Accountant access', 'access.*', 'user.manage'],
+            ['support.index', 'Support access', 'support.*', 'user.manage'],
             ['clients.index', 'Clients', 'clients.*', 'client.access', 'firm'],
             ['roles.index', 'Roles & permissions', 'roles.*', 'user.manage'],
             ['audit.index', 'Audit log', 'audit.*', 'audit.view'],
@@ -60,6 +61,10 @@
             </div>
         </aside>
         <main class="main">
+            @if (! empty($supportGrant))
+                <div class="flash">Support view of <strong>{{ $supportGrant->organization->name }}</strong>, read-only, until {{ $supportGrant->expires_at->format('Y-m-d H:i') }}. Every page you open is recorded for the customer.
+                    <form method="POST" action="{{ route('support.exit') }}" style="display:inline">@csrf<button class="btn ghost sm">Leave</button></form></div>
+            @endif
             @if (! empty($actingGrant))
                 <div class="flash">Working inside <strong>{{ $actingGrant->client->name }}</strong> for {{ $actingGrant->firm->name }} ({{ $actingGrant->read_only ? 'look only' : 'can change' }}). Everything you do here is recorded for the client.
                     <form method="POST" action="{{ route('clients.leave') }}" style="display:inline">@csrf<button class="btn ghost sm">Back to my firm</button></form></div>

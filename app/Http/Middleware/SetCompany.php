@@ -19,6 +19,18 @@ class SetCompany
         $user = $request->user();
         $membership = null;
 
+        // Platform staff under a support grant: read-only, every company of the organisation, no plan checks so a locked account can still be looked at.
+        if ($user->supportGrant) {
+            $companies = Company::where('organization_id', $user->supportGrant->organization_id)->orderBy('name')->get();
+            $company = $companies->firstWhere('id', $request->session()->get('company_id')) ?? $companies->first();
+            abort_unless($company, 403, 'This organisation has no company.');
+            Tenant::set($company);
+            $user->usePermissions(array_values(array_diff(config('erp.access_templates.reports.1'), config('erp.external_forbidden'))));
+            view()->share(['currentCompany' => $company, 'myCompanies' => $companies, 'supportGrant' => $user->supportGrant, 'orgType' => 'business']);
+
+            return $next($request);
+        }
+
         if (config('erp.use_memberships')) {
             $memberships = $user->memberships()->where('status', 'active')->whereHas('organization', fn ($q) => $q->where('status', 'active'))
                 ->with(['organization', 'role'])->get()->sortBy('organization.name');

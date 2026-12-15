@@ -23,6 +23,9 @@ class User extends Authenticatable implements MustVerifyEmail
     /** Set while a firm person is working inside a client organisation. */
     public ?AccessGrant $actingGrant = null;
 
+    /** Set for the stand-in user of a platform staff member working under a support grant. */
+    public ?SupportGrant $supportGrant = null;
+
     private ?array $activePermissions = null;
 
     protected static function booted(): void

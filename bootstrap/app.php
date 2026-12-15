@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // shortcut: trusts every proxy; fine while the only way in is the host's load balancer, restrict the list if that changes.
         $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('platform*') ? route('platform.login') : route('login'));
+        $middleware->web(append: [\App\Http\Middleware\SupportSession::class]);
+        // Must run after the session starts and before the auth check, or the stand-in user is never seen.
+        $middleware->prependToPriorityList(\Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class, \App\Http\Middleware\SupportSession::class);
         $middleware->alias([
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
             'company' => \App\Http\Middleware\SetCompany::class,

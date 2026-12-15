@@ -49,6 +49,15 @@
 <div class="card scroll"><table><thead><tr><th>Name</th><th>People with access</th></tr></thead><tbody>
     @foreach ($organization->companies as $c)<tr><td>{{ $c->name }}</td><td>{{ $c->users_count }}</td></tr>@endforeach
 </tbody></table></div>
+<h2>Support access</h2>
+<div class="card">
+@forelse ($supportGrants as $g)
+    <form method="POST" action="{{ route('platform.support.enter', [$organization, $g]) }}">@csrf
+        Open until {{ $g->expires_at->format('Y-m-d H:i') }}{{ $g->note ? ' ('.$g->note.')' : '' }} <button class="btn sm">Enter, read-only</button></form>
+@empty
+    <p class="muted">The organisation has not opened support access. Ask its owner to create it under Support access.</p>
+@endforelse
+</div>
 <h2>People</h2>
 <div class="card scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role here</th><th>Membership</th></tr></thead><tbody>
     @foreach ($members as $m)<tr><td>{{ $m->user->name }}</td><td>{{ $m->user->email }}</td><td>{{ $m->role->name }}</td><td>{{ $m->status }}</td></tr>@endforeach

@@ -21,6 +21,11 @@ class Organization extends Model
         static::created(fn (self $org) => Subscription::startTrial($org));
     }
 
+    public function supportGrants()
+    {
+        return $this->hasMany(SupportGrant::class);
+    }
+
     public function subscription()
     {
         return $this->hasOne(Subscription::class);

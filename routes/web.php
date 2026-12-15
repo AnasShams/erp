@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountingController;
 use App\Http\Controllers\ClientAccessController;
+use App\Http\Controllers\SupportController;
 use App\Http\Controllers\FirmClientController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
@@ -41,6 +42,7 @@ Route::prefix('platform')->name('platform.')->group(function () {
         Route::get('organizations/{organization}', [PlatformController::class, 'organization'])->name('organization');
         Route::post('organizations/{organization}/status', [PlatformController::class, 'status'])->name('organization.status')->middleware('platform:manage');
         Route::post('organizations/{organization}/subscription', [PlatformController::class, 'subscription'])->name('organization.subscription')->middleware('platform:manage');
+        Route::post('organizations/{organization}/support/{grant}/enter', [SupportController::class, 'enter'])->name('support.enter');
         Route::get('plans', [PlatformController::class, 'plans'])->name('plans');
         Route::post('plans/{plan}', [PlatformController::class, 'updatePlan'])->name('plans.update')->middleware('platform:manage');
         Route::get('users', [PlatformController::class, 'users'])->name('users');
@@ -65,6 +67,7 @@ Route::middleware('guest')->group(function () {
  | Every route below names the ONE permission it needs ("can:xxx").
  | Permissions per role live in config/erp.php.
  */
+Route::post('/support/exit', [SupportController::class, 'exit'])->name('support.exit')->middleware(['auth:platform', 'platform']);
 Route::middleware(['auth', 'active'])->post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Invitation links work signed out (new people) or signed in (existing accounts).
@@ -152,6 +155,9 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     Route::put('companies/{company}/users', [CompanyController::class, 'access'])->name('companies.access')->middleware('can:user.manage');
     Route::resource('users', UserController::class)->except(['show', 'destroy'])->middleware('can:user.manage');
     Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show')->middleware('can:user.manage');
+    Route::get('support', [SupportController::class, 'index'])->name('support.index')->middleware('can:user.manage');
+    Route::post('support', [SupportController::class, 'store'])->name('support.store')->middleware('can:user.manage');
+    Route::post('support/{grant}/revoke', [SupportController::class, 'revoke'])->name('support.revoke')->middleware('can:user.manage');
     Route::get('access', [ClientAccessController::class, 'index'])->name('access.index')->middleware('can:user.manage');
     Route::post('access/requests/{accessRequest}/approve', [ClientAccessController::class, 'approve'])->name('access.approve')->middleware('can:user.manage');
     Route::post('access/requests/{accessRequest}/reject', [ClientAccessController::class, 'reject'])->name('access.reject')->middleware('can:user.manage');
