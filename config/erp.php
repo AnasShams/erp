@@ -73,6 +73,7 @@ $config = [
         'journal.reverse'         => 'Reverse manual journal entries',
         'user.manage'             => 'Manage companies and users, see roles',
         'audit.view'              => 'View the audit log',
+        'client.access'           => 'Open client organisations granted to your firm',
     ],
 
     'permissions' => [
@@ -94,7 +95,7 @@ $config = [
         ],
 
         'accountant' => array_merge($allViews, [
-            'invoice.pay', 'invoice.void', 'payment.reverse', 'journal.create', 'journal.reverse',
+            'invoice.pay', 'invoice.void', 'payment.reverse', 'journal.create', 'journal.reverse', 'client.access',
         ]),
     ],
 ];
@@ -120,6 +121,17 @@ $config['plans'] = [
     'business' => ['Business', 2, $all + ['max_users' => '25', 'max_companies' => '5', 'firm.max_clients' => '0', 'max_storage_mb' => '5000']],
     'firm'     => ['Firm',     3, $all + ['max_users' => '100', 'max_companies' => '50', 'firm.max_clients' => '100', 'max_storage_mb' => '20000']],
 ];
+// What a client can hand to a firm. The client ticks one or more; "view" templates give looking only.
+$config['access_templates'] = [
+    'accounting' => ['Accounting (books, journal, payments)', ['accounting.view', 'journal.create', 'journal.reverse', 'invoice.view_customer', 'invoice.view_vendor', 'invoice.pay', 'invoice.void', 'payment.reverse', 'partner.view', 'product.view']],
+    'sales'      => ['Sales and invoicing', ['sales.view', 'sales.create', 'sales.confirm', 'sales.invoice', 'sales.cancel', 'partner.view', 'product.view', 'invoice.view_customer', 'invoice.pay']],
+    'purchases'  => ['Purchases and expenses', ['purchase.view', 'purchase.create', 'purchase.confirm', 'purchase.bill', 'purchase.cancel', 'partner.view', 'product.view', 'invoice.view_vendor', 'invoice.pay']],
+    'inventory'  => ['Inventory', ['stock.view', 'stock.adjust', 'product.view', 'product.manage']],
+    'reports'    => ['Reports (look at everything, change nothing)', $allViews],
+];
+// Never grantable to an outsider, whatever the template says.
+$config['external_forbidden'] = ['user.manage', 'audit.view', 'client.access'];
+
 $config['trial'] = ['days' => 14, 'plan' => 'business', 'grace_days' => 7];
 
 $config['roles']['owner'] = 'Owner';

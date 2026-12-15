@@ -60,7 +60,8 @@ class CompanyController extends Controller
     {
         $data = $request->validate(['company_id' => 'required|string']);
 
-        abort_unless($request->user()->companies()->whereKey($data['company_id'])->exists(), 403);
+        $grant = $request->user()->actingGrant;
+        abort_unless($grant ? in_array($data['company_id'], $grant->company_ids, true) : $request->user()->companies()->whereKey($data['company_id'])->exists(), 403);
         $request->session()->put('company_id', $data['company_id']);
 
         return redirect()->route('dashboard');

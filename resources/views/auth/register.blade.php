@@ -22,6 +22,7 @@
         <label for="company">First company</label>
         <input id="company" name="company" value="{{ old('company') }}" required>
         @error('company')<div class="err">{{ $message }}</div>@enderror
+        <label><input type="checkbox" name="is_firm" value="1" @checked(old('is_firm'))> We are an accounting firm that manages other businesses' books</label>
         <p><button class="btn" type="submit">Create account</button></p>
     </form>
     <p class="muted"><a href="{{ route('login') }}">Already have an account? Sign in</a></p>

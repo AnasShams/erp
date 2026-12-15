@@ -38,10 +38,10 @@ class Subscription extends Model
     public static function startTrial(Organization $org): self
     {
         $sub = static::create([
-            'organization_id' => $org->id, 'plan_id' => Plan::where('key', config('erp.trial.plan'))->firstOrFail()->id,
+            'organization_id' => $org->id, 'plan_id' => Plan::where('key', $org->type === 'firm' ? 'firm' : config('erp.trial.plan'))->firstOrFail()->id,
             'status' => 'trialing', 'ends_at' => now()->addDays(config('erp.trial.days')),
         ]);
-        static::log($org->id, 'trial_started', ['plan' => config('erp.trial.plan'), 'days' => config('erp.trial.days')]);
+        static::log($org->id, 'trial_started', ['plan' => $org->type === 'firm' ? 'firm' : config('erp.trial.plan'), 'days' => config('erp.trial.days')]);
 
         return $sub;
     }

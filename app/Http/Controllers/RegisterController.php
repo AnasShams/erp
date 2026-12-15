@@ -33,8 +33,8 @@ class RegisterController extends Controller
             // Same answer as for a new address, so the form cannot be used to find out who has an account.
             Password::sendResetLink(['email' => $email, 'is_active' => true]);
         } else {
-            DB::transaction(function () use ($data, $email) {
-                $organization = Organization::create(['name' => $data['organization']]);
+            DB::transaction(function () use ($data, $email, $request) {
+                $organization = Organization::create(['name' => $data['organization'], 'type' => $request->boolean('is_firm') ? 'firm' : 'business']);
                 $user = User::create([
                     'organization_id' => $organization->id, 'name' => $data['name'], 'email' => $email,
                     'password' => $data['password'], 'role' => 'owner', 'is_active' => true,

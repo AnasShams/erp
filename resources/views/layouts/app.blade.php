@@ -24,6 +24,8 @@
             ['companies.index', 'Companies', 'companies.*', 'user.manage'],
             ['users.index', 'Users', 'users.*', 'user.manage'],
             ['subscription.show', 'Plan & usage', 'subscription.*', 'user.manage'],
+            ['access.index', 'Accountant access', 'access.*', 'user.manage'],
+            ['clients.index', 'Clients', 'clients.*', 'client.access', 'firm'],
             ['roles.index', 'Roles & permissions', 'roles.*', 'user.manage'],
             ['audit.index', 'Audit log', 'audit.*', 'audit.view'],
         ];
@@ -48,7 +50,7 @@
                 @endif
             @endisset
             @foreach ($nav as $item)
-                @if ((! $item[3] || auth()->user()->canAny((array) $item[3])) && (! isset($item[4]) || \App\Support\Entitlements::can(auth()->user()->currentOrganizationId(), $item[4])))
+                @if ((! $item[3] || auth()->user()->canAny((array) $item[3])) && (! isset($item[4]) || ($item[4] === 'firm' ? ($orgType ?? '') === 'firm' && ! ($actingGrant ?? null) : \App\Support\Entitlements::can(auth()->user()->currentOrganizationId(), $item[4]))))
                     <a href="{{ route($item[0]) }}" class="{{ request()->routeIs($item[2]) ? 'active' : '' }}">{{ $item[1] }}</a>
                 @endif
             @endforeach
@@ -58,6 +60,10 @@
             </div>
         </aside>
         <main class="main">
+            @if (! empty($actingGrant))
+                <div class="flash">Working inside <strong>{{ $actingGrant->client->name }}</strong> for {{ $actingGrant->firm->name }} ({{ $actingGrant->read_only ? 'look only' : 'can change' }}). Everything you do here is recorded for the client.
+                    <form method="POST" action="{{ route('clients.leave') }}" style="display:inline">@csrf<button class="btn ghost sm">Back to my firm</button></form></div>
+            @endif
             @isset($subscription)
                 @if (($subscriptionAccess ?? 'full') === 'readonly')
                     <div class="flash error">The trial or subscription ended on {{ $subscription->ends_at->format('Y-m-d') }}. You can look but not change anything. Contact us to continue.</div>

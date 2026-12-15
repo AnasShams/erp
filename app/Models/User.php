@@ -20,6 +20,9 @@ class User extends Authenticatable implements MustVerifyEmail
     /** Set per request by SetCompany: the organisation the user is working in, and (when memberships are on) their permissions there. */
     public ?string $activeOrganizationId = null;
 
+    /** Set while a firm person is working inside a client organisation. */
+    public ?AccessGrant $actingGrant = null;
+
     private ?array $activePermissions = null;
 
     protected static function booted(): void

@@ -63,7 +63,7 @@ class TenantIsolationTest extends TestCase
 
     public function test_every_business_model_is_scoped_to_the_current_company(): void
     {
-        $platform = [User::class, Organization::class, Company::class, \App\Models\Role::class, \App\Models\Membership::class, \App\Models\Invitation::class, \App\Models\PlatformUser::class, \App\Models\PlatformAuditLog::class, \App\Models\Plan::class, \App\Models\Subscription::class];
+        $platform = [User::class, Organization::class, Company::class, \App\Models\Role::class, \App\Models\Membership::class, \App\Models\Invitation::class, \App\Models\PlatformUser::class, \App\Models\PlatformAuditLog::class, \App\Models\Plan::class, \App\Models\Subscription::class, \App\Models\AccessGrant::class, \App\Models\AccessRequest::class];
 
         foreach (glob(app_path('Models/*.php')) as $file) {
             $class = 'App\\Models\\'.basename($file, '.php');

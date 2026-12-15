@@ -39,6 +39,8 @@ trait Auditable
 
         AuditLog::create([
             'user_id'        => Auth::id(),
+            'via_org_id'     => Auth::user()?->actingGrant?->firm_org_id,
+            'grant_id'       => Auth::user()?->actingGrant?->id,
             'action'         => $action,
             'auditable_type' => class_basename($m),
             'auditable_id'   => $m->getKey(),

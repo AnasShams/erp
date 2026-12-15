@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AccessGrant;
+use App\Models\Company;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Support\Entitlements;
@@ -32,7 +34,22 @@ class SetCompany
             view()->share('myOrganizations', $memberships);
         }
 
-        abort_unless(Organization::whereKey($user->currentOrganizationId())->value('status') === 'active', 403, 'This organisation is suspended. Contact support.');
+        // A firm person working inside a client: every request re-checks that the grant is still alive, so revoking is immediate.
+        $grant = null;
+        if ($membership && $request->session()->has('grant_id') && ! $request->routeIs('clients.*')) { // the portfolio itself is the firm's own page
+            $grant = $this->usableGrant($user, $request->session()->get('grant_id'));
+            if (! $grant) {
+                $request->session()->forget(['grant_id', 'company_id']);
+
+                return redirect()->route('clients.index')->with('error', 'Your access to that client has ended.');
+            }
+            $user->activeOrganizationId = $grant->client_org_id;
+            $user->actingGrant = $grant;
+        }
+
+        $org = Organization::findOrFail($user->currentOrganizationId());
+        abort_unless($org->status === 'active', 403, 'This organisation is suspended. Contact support.');
+        view()->share('orgType', $org->type);
 
         // Trial or paid period over: a grace period of looking but not changing, then nothing.
         $orgId = $user->currentOrganizationId();
@@ -42,20 +59,37 @@ class SetCompany
         view()->share('subscription', Entitlements::subscription($orgId));
         view()->share('subscriptionAccess', $access);
 
-        $companies = $user->companies()->orderBy('name')->get();
+        $companies = $grant
+            ? Company::where('organization_id', $grant->client_org_id)->whereIn('id', $grant->company_ids)->orderBy('name')->get()
+            : $user->companies()->orderBy('name')->get();
         $company = $companies->firstWhere('id', $request->session()->get('company_id')) ?? $companies->first();
 
         abort_unless($company, 403, 'Your account has no company assigned.');
         Tenant::set($company);
 
-        if ($membership) {
+        if ($grant) {
+            $user->usePermissions($grant->effectivePermissions());
+            $request->isMethodSafe() || AccessGrant::log($grant, $user->id, $company->id, $request->method().' /'.$request->path());
+        } elseif ($membership) {
             // A company-specific role beats the organisation role.
             $role = $company->pivot->role_id ? Role::findOrFail($company->pivot->role_id) : $membership->role;
             $user->usePermissions($role->permissionList());
         }
 
-        view()->share(['currentCompany' => $company, 'myCompanies' => $companies]);
+        view()->share(['currentCompany' => $company, 'myCompanies' => $companies, 'actingGrant' => $grant]);
 
         return $next($request);
+    }
+
+    /** The grant, only if alive and the user is an active member of the firm with the right to open clients. */
+    private function usableGrant($user, string $id): ?AccessGrant
+    {
+        $grant = AccessGrant::find($id);
+        if (! $grant?->isUsable()) {
+            return null;
+        }
+        $firmRole = $user->memberships()->where('status', 'active')->where('organization_id', $grant->firm_org_id)->with('role')->first()?->role;
+
+        return $firmRole && in_array('client.access', $firmRole->permissionList(), true) ? $grant : null;
     }
 }

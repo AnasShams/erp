@@ -295,3 +295,12 @@ No browser run, no load test, no production environment (none exists), no review
 - Organisation admins see Plan & usage; the platform owner edits plans, and an organisation's plan, status, billing cycle and end date by hand, each change written to the subscription history and the platform audit log.
 - Existing organisations were backfilled as active on Business with no end date.
 - Left for later: payment provider and invoices (`billing_invoices`), automatic renewal and dunning, per-organisation overrides, storage enforcement (no uploads exist), firm client counting (Phase 6), self-service upgrade.
+
+**Phase 6** built (accounting-firm access):
+- An organisation now has a `type` (business or firm; chosen with a tick box at signup, firms start on the Firm plan) and a connection code. A firm enters a client's code to ask for access; the client's administrator approves with the terms, or declines.
+- Terms the client sets: what the firm may do (Accounting, Sales, Purchases, Inventory, Reports), which companies, look-only or can-change, an optional end date. One live grant per firm and client; a new approval replaces the old one.
+- Hard cap: `user.manage`, `audit.view` and `client.access` are never given to an outsider, whatever a grant says (`config('erp.external_forbidden')`). Look-only grants keep only the "view" permissions.
+- Every request re-checks the grant (not revoked, not expired, both organisations active, the firm user still has `client.access`), so revoking or suspending takes effect on the next click. Only the granted companies can be opened.
+- Firm side: Clients page (search, Open, waiting requests, `firm.max_clients` enforced, pending requests count). Banner "Working inside X for Y" with a way back. Client side: Accountant access page (code, requests, grants, End access, recent activity).
+- Changes are labelled in the client's audit log with the firm (`via_org_id`, `grant_id`); every change request and each opening is written to `access_log`, which the client can read.
+- Left for later: limiting a grant to named firm staff (today any firm person with the right can open it), time-boxed support access by the platform (Phase 7), firm-wide dashboards, expiry reminders, `access_log` is not yet append-only at database level, browsing (GET) is not logged except the opening.

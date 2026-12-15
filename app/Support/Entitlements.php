@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\AccessGrant;
+use App\Models\AccessRequest;
 use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\Subscription;
@@ -57,6 +59,9 @@ class Entitlements
         return match ($key) {
             'max_users'     => Membership::where('organization_id', $organizationId)->where('status', 'active')->count(),
             'max_companies' => Organization::findOrFail($organizationId)->companies()->count(),
+            'firm.max_clients' => AccessGrant::where('firm_org_id', $organizationId)->whereNull('revoked_at')
+                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->count()
+                + AccessRequest::where('firm_org_id', $organizationId)->where('status', 'pending')->count(), // waiting requests hold a place
             default         => null, // storage and client counts have nothing to count yet
         };
     }

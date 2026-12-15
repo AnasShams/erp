@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\ClientAccessController;
+use App\Http\Controllers\FirmClientController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CompanyController;
@@ -150,6 +152,15 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     Route::put('companies/{company}/users', [CompanyController::class, 'access'])->name('companies.access')->middleware('can:user.manage');
     Route::resource('users', UserController::class)->except(['show', 'destroy'])->middleware('can:user.manage');
     Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show')->middleware('can:user.manage');
+    Route::get('access', [ClientAccessController::class, 'index'])->name('access.index')->middleware('can:user.manage');
+    Route::post('access/requests/{accessRequest}/approve', [ClientAccessController::class, 'approve'])->name('access.approve')->middleware('can:user.manage');
+    Route::post('access/requests/{accessRequest}/reject', [ClientAccessController::class, 'reject'])->name('access.reject')->middleware('can:user.manage');
+    Route::post('access/grants/{grant}/revoke', [ClientAccessController::class, 'revoke'])->name('access.revoke')->middleware('can:user.manage');
+    Route::post('access/code', [ClientAccessController::class, 'rotateCode'])->name('access.code')->middleware('can:user.manage');
+    Route::get('clients', [FirmClientController::class, 'index'])->name('clients.index')->middleware('can:client.access');
+    Route::post('clients/request', [FirmClientController::class, 'request'])->name('clients.request')->middleware(['can:user.manage', 'throttle:10,1']);
+    Route::post('clients/leave', [FirmClientController::class, 'leave'])->name('clients.leave');
+    Route::post('clients/{grant}/open', [FirmClientController::class, 'open'])->name('clients.open')->middleware('can:client.access');
     Route::get('invitations', [InvitationController::class, 'index'])->name('invitations.index')->middleware('can:user.manage');
     Route::post('invitations', [InvitationController::class, 'store'])->name('invitations.store')->middleware('can:user.manage');
     Route::post('invitations/{invitation}/resend', [InvitationController::class, 'resend'])->name('invitations.resend')->middleware('can:user.manage');
