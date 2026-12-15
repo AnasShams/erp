@@ -60,6 +60,17 @@ class InvoiceController extends Controller
         return $this->run(fn () => $service->reversePayment($payment), 'Payment reversed and the balance reopened.');
     }
 
+    /** A clean page to print or save as PDF from the browser. */
+    public function print(Invoice $invoice)
+    {
+        abort_unless(in_array($invoice->type, $this->visibleTypes(), true), 403);
+        $invoice->load(['partner', 'creditNotes']);
+        $lines = $invoice->sales_order_id ? \App\Models\SalesOrderLine::where('sales_order_id', $invoice->sales_order_id)->with('product')->get()->map(fn ($l) => [$l->product->name, $l->quantity, $l->unit_price, $l->line_total])
+            : \App\Models\PurchaseOrderLine::where('purchase_order_id', $invoice->purchase_order_id)->with('product')->get()->map(fn ($l) => [$l->product->name, $l->quantity, $l->unit_cost, $l->line_total]);
+
+        return view('invoices.print', ['invoice' => $invoice, 'lines' => $lines, 'company' => \App\Models\Company::findOrFail(\App\Support\Tenant::id())]);
+    }
+
     public function credit(Request $request, Invoice $invoice, InvoiceService $service)
     {
         abort_unless(in_array($invoice->type, $this->visibleTypes(), true), 403);

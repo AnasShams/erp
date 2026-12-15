@@ -114,6 +114,23 @@ class AccountingService
             ->get();
     }
 
+    /** Debits and credits per account for entries dated within [from, to] (either end optional). */
+    public function balances(?string $from = null, ?string $to = null): Collection
+    {
+        return Account::query()
+            ->leftJoin('journal_lines', 'journal_lines.account_id', '=', 'accounts.id')
+            ->leftJoin('journal_entries', function ($j) use ($from, $to) {
+                $j->on('journal_entries.id', '=', 'journal_lines.journal_entry_id');
+            })
+            ->when($from, fn ($q) => $q->where(fn ($w) => $w->whereNull('journal_entries.id')->orWhereDate('journal_entries.date', '>=', $from)))
+            ->when($to, fn ($q) => $q->where(fn ($w) => $w->whereNull('journal_entries.id')->orWhereDate('journal_entries.date', '<=', $to)))
+            ->select('accounts.code', 'accounts.name', 'accounts.type',
+                DB::raw('COALESCE(SUM(journal_lines.debit), 0) as debit'), DB::raw('COALESCE(SUM(journal_lines.credit), 0) as credit'))
+            ->groupBy('accounts.id', 'accounts.code', 'accounts.name', 'accounts.type')
+            ->orderBy('accounts.code')
+            ->get();
+    }
+
     /** Total debits and credits per account. In a healthy ledger both columns add up equal. */
     public function trialBalance(): Collection
     {

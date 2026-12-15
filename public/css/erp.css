@@ -51,3 +51,6 @@ input[type=checkbox]{width:auto}
 .login{max-width:360px;margin:12vh auto}
 pre.diff{margin:0;font-size:12px;white-space:pre-wrap;max-width:520px}
 @media(max-width:800px){.shell{flex-direction:column}.sidebar{width:100%}.row{grid-template-columns:1fr}}
+
+.print-only{display:none}
+@media print{.sidebar,.filters,.no-print,.btn{display:none!important}.main{padding:0}.card{box-shadow:none;border:0}.print-only{display:block}}

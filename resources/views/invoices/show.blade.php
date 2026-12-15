@@ -3,6 +3,7 @@
 @section('content')
 <div class="bar">
     <h1>{{ $invoice->number }} @include('partials.status', ['status' => $invoice->display_status])</h1>
+    <a class="btn ghost" href="{{ route('invoices.print', $invoice) }}" target="_blank">Print / PDF</a>
     @if ($invoice->status === 'posted' && (float) $invoice->paid < 0.005 && auth()->user()->can('invoice.void'))
         <form method="POST" action="{{ route('invoices.void', $invoice) }}" onsubmit="return confirm('Void this document and reverse its accounting entry?')">@csrf<button class="btn danger">Void {{ $invoice->type === 'customer' ? 'invoice' : 'bill' }}</button></form>
     @endif
