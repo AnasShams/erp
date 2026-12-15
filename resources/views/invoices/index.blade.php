@@ -12,6 +12,7 @@
         <option value="">Any status</option>
         <option value="posted" @selected(request('status') === 'posted')>Open</option>
         <option value="paid" @selected(request('status') === 'paid')>Paid</option>
+        <option value="credited" @selected(request('status') === 'credited')>Credited</option>
     </select>
 </form>
 <div class="card scroll"><table>

@@ -29,7 +29,7 @@ class InvoiceController extends Controller
     {
         abort_unless(in_array($invoice->type, $this->visibleTypes(), true), 403);
 
-        $invoice->load(['partner', 'payments', 'salesOrder', 'purchaseOrder']);
+        $invoice->load(['partner', 'payments', 'salesOrder', 'purchaseOrder', 'creditNotes']);
 
         return view('invoices.show', compact('invoice'));
     }
@@ -58,6 +58,14 @@ class InvoiceController extends Controller
     public function reversePayment(Payment $payment, InvoiceService $service)
     {
         return $this->run(fn () => $service->reversePayment($payment), 'Payment reversed and the balance reopened.');
+    }
+
+    public function credit(Request $request, Invoice $invoice, InvoiceService $service)
+    {
+        abort_unless(in_array($invoice->type, $this->visibleTypes(), true), 403);
+        $data = $request->validate(['amount' => 'required|numeric|gt:0', 'reason' => 'required|string|max:200', 'credit_date' => 'required|date']);
+
+        return $this->run(fn () => $service->credit($invoice, $data['amount'], $data['reason'], $data['credit_date']), 'Credit note posted and the balance reduced.');
     }
 
     public function pay(Request $request, Invoice $invoice, InvoiceService $service)

@@ -13,7 +13,7 @@ class Invoice extends Model
 
     protected $fillable = [
         'number', 'type', 'partner_id', 'sales_order_id', 'purchase_order_id',
-        'invoice_date', 'due_date', 'total', 'paid', 'status',
+        'invoice_date', 'due_date', 'subtotal', 'tax', 'tax_rate', 'total', 'paid', 'credited', 'status',
     ];
 
     protected $casts = [
@@ -21,6 +21,9 @@ class Invoice extends Model
         'due_date'     => 'date',
         'total'        => 'decimal:2',
         'paid'         => 'decimal:2',
+        'subtotal'     => 'decimal:2',
+        'tax'          => 'decimal:2',
+        'credited'     => 'decimal:2',
     ];
 
     public function partner()
@@ -45,7 +48,19 @@ class Invoice extends Model
 
     public function getBalanceAttribute(): string
     {
-        return Money::sub($this->total, $this->paid);
+        return Money::sub(Money::sub($this->total, $this->paid), $this->credited);
+    }
+
+    /** Status follows the numbers: open while something is owed, otherwise paid (or credited if nothing was ever paid). */
+    public function settle(): void
+    {
+        $this->status = Money::cmp($this->balance, 0) > 0 ? 'posted' : (Money::cmp($this->paid, 0) > 0 ? 'paid' : 'credited');
+        $this->save();
+    }
+
+    public function creditNotes()
+    {
+        return $this->hasMany(CreditNote::class);
     }
 
     /** "posted" with some money received shows as "partial". */

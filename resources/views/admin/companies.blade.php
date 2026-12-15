@@ -26,5 +26,16 @@
         </fieldset>
         <p class="actions"><button class="btn" type="submit">Save access</button></p>
     </form>
+    <form class="card form" method="POST" action="{{ route('companies.tax', $company) }}">
+        @csrf @method('PUT')
+        <fieldset>
+            <legend>{{ $company->name }}: VAT</legend>
+            <label>VAT rate in % (0 = not registered, no VAT on new documents)</label>
+            <input type="number" step="0.01" min="0" max="100" name="vat_rate" value="{{ $company->settings['vat']['rate'] ?? 0 }}" required>
+            <label>VAT registration number</label>
+            <input name="vat_number" value="{{ $company->settings['vat']['number'] ?? '' }}">
+        </fieldset>
+        <p class="actions"><button class="btn" type="submit">Save VAT</button></p>
+    </form>
 @endforeach
 @endsection

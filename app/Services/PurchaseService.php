@@ -98,14 +98,18 @@ class PurchaseService
                 'purchase_order_id' => $order->id,
                 'invoice_date'      => now()->toDateString(),
                 'due_date'          => now()->addDays(30)->toDateString(),
-                'total'             => $order->total,
+                'subtotal'          => $order->total,
+                'tax_rate'          => Tenant::vatRate(),
+                'tax'               => $tax = Tenant::vat($order->total),
+                'total'             => $gross = Money::add($order->total, $tax),
                 'paid'              => 0,
                 'status'            => 'posted',
             ]);
 
             $this->accounting->post("Vendor bill {$bill->number} ({$order->number})", [
                 ['account' => Tenant::account('inventory'), 'debit' => $order->total],
-                ['account' => Tenant::account('payable'), 'credit' => $order->total],
+                ['account' => Tenant::account('vat_input'), 'debit' => $tax],
+                ['account' => Tenant::account('payable'), 'credit' => $gross],
             ], $bill);
 
             $order->update(['status' => 'billed']);

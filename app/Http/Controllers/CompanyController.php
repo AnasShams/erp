@@ -22,6 +22,17 @@ class CompanyController extends Controller
         ]);
     }
 
+    /** VAT registration of one company: the rate charged on new invoices and bills (0 = not charging VAT). */
+    public function tax(Request $request, Company $company)
+    {
+        abort_unless($company->organization_id === $request->user()->currentOrganizationId(), 404);
+        $data = $request->validate(['vat_rate' => 'required|numeric|between:0,100', 'vat_number' => 'nullable|string|max:30']);
+
+        $company->update(['settings' => array_replace($company->settings ?? [], ['vat' => ['rate' => $data['vat_rate'], 'number' => $data['vat_number'] ?? null]])]);
+
+        return back()->with('success', "VAT for {$company->name} saved. It applies to documents created from now on.");
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

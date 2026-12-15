@@ -16,7 +16,10 @@
             <dt>Due</dt><dd>{{ $invoice->due_date?->format('Y-m-d') }}</dd>
             @if ($invoice->salesOrder && auth()->user()->can('sales.view'))<dt>Sales order</dt><dd><a href="{{ route('sales.show', $invoice->salesOrder) }}">{{ $invoice->salesOrder->number }}</a></dd>@endif
             @if ($invoice->purchaseOrder && auth()->user()->can('purchase.view'))<dt>Purchase order</dt><dd><a href="{{ route('purchases.show', $invoice->purchaseOrder) }}">{{ $invoice->purchaseOrder->number }}</a></dd>@endif
+            <dt>Amount before VAT</dt><dd>{{ number_format($invoice->subtotal, 2) }}</dd>
+            <dt>VAT ({{ rtrim(rtrim($invoice->tax_rate, '0'), '.') ?: '0' }}%)</dt><dd>{{ number_format($invoice->tax, 2) }}</dd>
             <dt>Total</dt><dd>{{ number_format($invoice->total, 2) }}</dd>
+            @if ((float) $invoice->credited > 0)<dt>Credited</dt><dd>{{ number_format($invoice->credited, 2) }}</dd>@endif
             <dt>Paid</dt><dd>{{ number_format($invoice->paid, 2) }}</dd>
             <dt>Balance</dt><dd><strong>{{ number_format($invoice->balance, 2) }}</strong></dd>
         </dl>
@@ -53,5 +56,27 @@
         </tbody>
     </table>
 </div>
+@if ($invoice->status === 'posted' && auth()->user()->can('invoice.void'))
+<div class="card">
+    <h2>Credit note</h2>
+    <form method="POST" action="{{ route('invoices.credit', $invoice) }}">
+        @csrf
+        <div class="row">
+            <div><label>Amount before VAT</label><input type="number" step="0.01" min="0.01" name="amount" value="{{ old('amount') }}" required></div>
+            <div><label>Date</label><input type="date" name="credit_date" value="{{ old('credit_date', now()->toDateString()) }}" required></div>
+            <div><label>Reason</label><input name="reason" value="{{ old('reason') }}" required></div>
+        </div>
+        @foreach (['amount', 'reason', 'credit_date'] as $f)@error($f)<div class="err">{{ $message }}</div>@enderror @endforeach
+        <p class="muted">VAT is added at this document's rate. Goods coming back into stock are not handled here; adjust the stock separately.</p>
+        <p><button class="btn" type="submit">Issue credit note</button></p>
+    </form>
+</div>
+@endif
+@if ($invoice->creditNotes->isNotEmpty())
+<div class="card scroll"><h2>Credit notes</h2><table>
+    <thead><tr><th>Number</th><th>Date</th><th>Reason</th><th class="num">Before VAT</th><th class="num">VAT</th><th class="num">Total</th></tr></thead>
+    <tbody>@foreach ($invoice->creditNotes as $n)<tr><td>{{ $n->number }}</td><td>{{ $n->credit_date->format('Y-m-d') }}</td><td>{{ $n->reason }}</td><td class="num">{{ number_format($n->subtotal, 2) }}</td><td class="num">{{ number_format($n->tax, 2) }}</td><td class="num">{{ number_format($n->total, 2) }}</td></tr>@endforeach</tbody>
+</table></div>
+@endif
 <p><a href="{{ route('invoices.index') }}">&larr; Back to invoices</a></p>
 @endsection

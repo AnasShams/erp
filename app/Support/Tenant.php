@@ -69,6 +69,18 @@ class Tenant
             ?? config("erp.accounts.{$role}");
     }
 
+    /** The company's VAT rate in percent as a string, "0.00" when it does not charge VAT. */
+    public static function vatRate(): string
+    {
+        return Money::round(Company::findOrFail(static::id())->settings['vat']['rate'] ?? 0);
+    }
+
+    /** VAT on a net amount at the company's rate. */
+    public static function vat(string $net, ?string $rate = null): string
+    {
+        return Money::mul($net, Money::div($rate ?? static::vatRate(), 100, 6));
+    }
+
     /** Prefix for any per-company cache key or file path. */
     public static function path(string $suffix): string
     {

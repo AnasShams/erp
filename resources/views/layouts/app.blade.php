@@ -21,6 +21,7 @@
             ['accounting.accounts', 'Chart of accounts', 'accounting.accounts', 'accounting.view', 'module.accounting'],
             ['accounting.journal', 'Journal', 'accounting.journal*', 'accounting.view', 'module.accounting'],
             ['accounting.trial', 'Trial balance', 'accounting.trial', 'accounting.view', 'module.accounting'],
+            ['accounting.vat', 'VAT report', 'accounting.vat', 'accounting.view', 'module.accounting'],
             ['companies.index', 'Companies', 'companies.*', 'user.manage'],
             ['users.index', 'Users', 'users.*', 'user.manage'],
             ['subscription.show', 'Plan & usage', 'subscription.*', 'user.manage'],

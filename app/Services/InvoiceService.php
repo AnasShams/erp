@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\PurchaseOrder;
@@ -32,7 +33,7 @@ class InvoiceService
             }
 
             $amount  = Money::round($amount);
-            $balance = Money::sub($invoice->total, $invoice->paid);
+            $balance = $invoice->balance;
 
             if (Money::cmp($amount, 0) <= 0 || Money::cmp($amount, $balance) > 0) {
                 throw new DomainException("Payment must be between 0.01 and the open balance of {$balance}.");
@@ -54,13 +55,50 @@ class InvoiceService
 
             $this->accounting->post("Payment for {$invoice->number}", $lines, $payment, $payment->payment_date->toDateString());
 
-            $paid = Money::add($invoice->paid, $amount);
-            $invoice->update([
-                'paid'   => $paid,
-                'status' => Money::cmp($paid, $invoice->total) >= 0 ? 'paid' : 'posted',
-            ]);
+            $invoice->paid = Money::add($invoice->paid, $amount);
+            $invoice->settle();
 
             return $payment;
+        });
+    }
+
+    /**
+     * Credit note: reduces what is owed on a posted invoice or bill by a net amount plus VAT at the invoice's own rate.
+     * Money only: goods returned are not put back into stock by this (shortcut: do a stock adjustment as well).
+     *   customer: Dr Sales + Dr VAT payable / Cr Receivable      vendor: Dr Payable / Cr Inventory + Cr VAT receivable
+     */
+    public function credit(Invoice $invoice, string|int|float $net, string $reason, ?string $date = null): CreditNote
+    {
+        return DB::transaction(function () use ($invoice, $net, $reason, $date) {
+            $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+
+            if ($invoice->status !== 'posted') {
+                throw new DomainException("{$invoice->number} is {$invoice->status}; only an open document can be credited.");
+            }
+
+            $net   = Money::round($net);
+            $tax   = Tenant::vat($net, $invoice->tax_rate);
+            $total = Money::add($net, $tax);
+
+            if (Money::cmp($net, 0) <= 0 || Money::cmp($total, $invoice->balance) > 0) {
+                throw new DomainException("A credit note must be above 0.00 and, with VAT, not more than the open balance of {$invoice->balance}.");
+            }
+
+            $note = CreditNote::create([
+                'number' => Numbering::next('CN'), 'invoice_id' => $invoice->id, 'credit_date' => $date ?? now()->toDateString(),
+                'subtotal' => $net, 'tax' => $tax, 'total' => $total, 'reason' => $reason,
+            ]);
+
+            $lines = $invoice->type === 'customer'
+                ? [['account' => Tenant::account('sales'), 'debit' => $net], ['account' => Tenant::account('vat_output'), 'debit' => $tax], ['account' => Tenant::account('receivable'), 'credit' => $total]]
+                : [['account' => Tenant::account('payable'), 'debit' => $total], ['account' => Tenant::account('inventory'), 'credit' => $net], ['account' => Tenant::account('vat_input'), 'credit' => $tax]];
+
+            $this->accounting->post("Credit note {$note->number} for {$invoice->number}: {$reason}", $lines, $note, $note->credit_date->toDateString());
+
+            $invoice->credited = Money::add($invoice->credited, $total);
+            $invoice->settle();
+
+            return $note;
         });
     }
 
@@ -75,6 +113,9 @@ class InvoiceService
 
             if (Money::cmp($invoice->paid, 0) > 0) {
                 throw new DomainException('Reverse the payments on this document first.');
+            }
+            if (Money::cmp($invoice->credited, 0) > 0) {
+                throw new DomainException('This document has credit notes and cannot be voided.');
             }
             if ($invoice->status !== 'posted') {
                 throw new DomainException("{$invoice->number} is {$invoice->status} and cannot be voided.");
@@ -112,10 +153,8 @@ class InvoiceService
             }
 
             $payment->update(['reversed_at' => now()]);
-            $invoice->update([
-                'paid'   => max('0.00', Money::sub($invoice->paid, $payment->amount)),
-                'status' => 'posted',
-            ]);
+            $invoice->paid = max('0.00', Money::sub($invoice->paid, $payment->amount));
+            $invoice->settle();
         });
     }
 }

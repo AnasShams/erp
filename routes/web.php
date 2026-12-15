@@ -133,6 +133,7 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     Route::post('invoices/{invoice}/pay', [InvoiceController::class, 'pay'])->name('invoices.pay')->middleware('can:invoice.pay');
+    Route::post('invoices/{invoice}/credit', [InvoiceController::class, 'credit'])->name('invoices.credit')->middleware('can:invoice.void');
     Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void'])->name('invoices.void')->middleware('can:invoice.void');
     Route::post('payments/{payment}/reverse', [InvoiceController::class, 'reversePayment'])->name('payments.reverse')->middleware('can:payment.reverse');
 
@@ -145,6 +146,7 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
             Route::post('journal', [AccountingController::class, 'store'])->name('journal.store')->middleware('can:journal.create');
             Route::get('journal/{entry}', [AccountingController::class, 'show'])->name('journal.show')->middleware('can:accounting.view');
             Route::post('journal/{entry}/reverse', [AccountingController::class, 'reverse'])->name('journal.reverse')->middleware('can:journal.reverse');
+            Route::get('vat', [AccountingController::class, 'vat'])->name('vat')->middleware('can:accounting.view');
             Route::get('trial-balance', [AccountingController::class, 'trialBalance'])->name('trial')->middleware('can:accounting.view');
         });
     });
@@ -152,6 +154,7 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     // Administration
     Route::get('companies', [CompanyController::class, 'index'])->name('companies.index')->middleware('can:user.manage');
     Route::post('companies', [CompanyController::class, 'store'])->name('companies.store')->middleware('can:user.manage');
+    Route::put('companies/{company}/tax', [CompanyController::class, 'tax'])->name('companies.tax')->middleware('can:user.manage');
     Route::put('companies/{company}/users', [CompanyController::class, 'access'])->name('companies.access')->middleware('can:user.manage');
     Route::resource('users', UserController::class)->except(['show', 'destroy'])->middleware('can:user.manage');
     Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show')->middleware('can:user.manage');

@@ -169,7 +169,7 @@ class TenantIsolationTest extends TestCase
         $this->actingAs($admin)->post('/companies', ['name' => 'Branch Co'])->assertRedirect();
         $branch = Company::where('name', 'Branch Co')->firstOrFail();
         Tenant::run($branch, function () {
-            $this->assertSame(10, Account::count());
+            $this->assertSame(12, Account::count());
             $this->assertSame(1, Warehouse::count());
         });
 

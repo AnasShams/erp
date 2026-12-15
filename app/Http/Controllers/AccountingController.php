@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\HandlesActions;
 use App\Models\Account;
+use App\Models\CreditNote;
+use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Services\AccountingService;
+use App\Support\Money;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 
@@ -75,6 +78,26 @@ class AccountingController extends Controller
             fn () => $this->accounting->reverse($entry, "Reversal of {$entry->number}"),
             "{$entry->number} reversed."
         );
+    }
+
+    /** VAT for a period from the documents themselves: output on customer invoices, input on vendor bills, less credit notes. Void documents are left out. */
+    public function vat(Request $request)
+    {
+        $from = $request->input('from', now()->startOfMonth()->toDateString());
+        $to   = $request->input('to', now()->toDateString());
+
+        $sum = fn ($rows, string $col) => $rows->reduce(fn ($t, $r) => Money::add($t, $r->$col), '0.00');
+        $docs = Invoice::where('status', '!=', 'cancelled')->whereBetween('invoice_date', [$from, $to])->get()->groupBy('type');
+        $notes = CreditNote::whereBetween('credit_date', [$from, $to])->with('invoice')->get()->groupBy(fn ($n) => $n->invoice->type);
+
+        $side = fn (string $type) => [
+            'net'  => Money::sub($sum($docs->get($type, collect()), 'subtotal'), $sum($notes->get($type, collect()), 'subtotal')),
+            'vat'  => Money::sub($sum($docs->get($type, collect()), 'tax'), $sum($notes->get($type, collect()), 'tax')),
+        ];
+        $output = $side('customer');
+        $input  = $side('vendor');
+
+        return view('accounting.vat', compact('from', 'to', 'output', 'input') + ['payable' => Money::sub($output['vat'], $input['vat'])]);
     }
 
     public function trialBalance()
