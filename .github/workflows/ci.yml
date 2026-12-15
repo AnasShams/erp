@@ -1,0 +1,42 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: erp_ci
+      DB_USERNAME: erp_app
+      DB_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, pdo_pgsql, pdo_sqlite
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      # The app must never run as a superuser: that would silently switch row-level security off.
+      - name: Create the non-superuser database role
+        run: |
+          PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -c "CREATE ROLE erp_app LOGIN PASSWORD 'ci-only-password' NOSUPERUSER NOBYPASSRLS"
+          PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE erp_ci OWNER erp_app"
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Tests on PostgreSQL (includes the row-level-security tests)
+        run: php artisan test
+      - name: Fail if a PostgreSQL-only test was skipped
+        run: php artisan test --filter='postgres' --fail-on-skipped
