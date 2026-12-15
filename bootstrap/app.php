@@ -14,9 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // shortcut: trusts every proxy; fine while the only way in is the host's load balancer, restrict the list if that changes.
         $middleware->trustProxies(at: '*');
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('platform*') ? route('platform.login') : route('login'));
         $middleware->alias([
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
             'company' => \App\Http\Middleware\SetCompany::class,
+            'platform' => \App\Http\Middleware\EnsurePlatformUser::class,
         ]);
         // The company must be known before {order}, {invoice}... are looked up from the URL.
         $middleware->prependToPriorityList(

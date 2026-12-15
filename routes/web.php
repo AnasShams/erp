@@ -11,6 +11,8 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PartnerController;
+use App\Http\Controllers\PlatformAuthController;
+use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseOrderController;
@@ -20,6 +22,25 @@ use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
+
+// Platform owner portal: its own guard, password plus authenticator code, never mixed with tenant sessions.
+Route::prefix('platform')->name('platform.')->group(function () {
+    Route::get('login', [PlatformAuthController::class, 'showLogin'])->name('login');
+    Route::post('login', [PlatformAuthController::class, 'login'])->name('login.post');
+    Route::get('challenge', [PlatformAuthController::class, 'challenge'])->name('challenge');
+    Route::post('challenge', [PlatformAuthController::class, 'verify'])->name('challenge.post');
+    Route::get('setup', [PlatformAuthController::class, 'setup'])->name('setup');
+    Route::post('setup', [PlatformAuthController::class, 'enrol'])->name('setup.post');
+
+    Route::middleware(['auth:platform', 'platform'])->group(function () {
+        Route::post('logout', [PlatformAuthController::class, 'logout'])->name('logout');
+        Route::get('/', [PlatformController::class, 'organizations'])->name('organizations');
+        Route::get('organizations/{organization}', [PlatformController::class, 'organization'])->name('organization');
+        Route::post('organizations/{organization}/status', [PlatformController::class, 'status'])->name('organization.status')->middleware('platform:manage');
+        Route::get('users', [PlatformController::class, 'users'])->name('users');
+        Route::get('audit', [PlatformController::class, 'audit'])->name('audit');
+    });
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

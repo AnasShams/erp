@@ -19,6 +19,11 @@ services:
         generateValue: true
       - key: APP_URL
         sync: false          # set to the https URL Render gives you, e.g. https://practice-erp.onrender.com
+      # First platform owner (for /platform). Used only while no platform account exists; delete both after the first sign-in.
+      - key: PLATFORM_OWNER_EMAIL
+        sync: false
+      - key: PLATFORM_OWNER_PASSWORD
+        sync: false
       - key: LOG_CHANNEL
         value: stderr
       - key: DB_CONNECTION

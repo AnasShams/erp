@@ -16,6 +16,9 @@ $allViews = [
 
 $config = [
     // Phase 1 switch: true = roles and organisations come from the memberships tables, false = the old users.role column.
+    // Read here (not with env() in code) so it still works once the config is cached.
+    'platform_owner' => ['email' => env('PLATFORM_OWNER_EMAIL'), 'password' => env('PLATFORM_OWNER_PASSWORD')],
+
     'use_memberships' => (bool) env('ERP_USE_MEMBERSHIPS', false),
 
     // Which chart-of-accounts code each posting role uses. Change a code here, not in the services.

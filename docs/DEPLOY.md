@@ -15,3 +15,13 @@ The repo contains everything Render needs: `Dockerfile`, `deploy/start.sh` (migr
 - **No demo data:** the database starts empty. The seeder (with known passwords) is deliberately not run on a public site.
 - **Custom domain later:** add it under Settings > Custom Domains, then update `APP_URL`.
 - **Backups:** the free database has none. `bin/backup.sh` needs a role with BYPASSRLS; ask Render's support or move to a plan/host that allows creating one.
+
+## Platform owner portal (`/platform`)
+This is where you, the product owner, see every organisation and can suspend one. It is a separate login from the ERP itself and always needs an authenticator app (Google Authenticator, 1Password, Authy...).
+
+**First owner on Render (no shell on the free plan):**
+1. In the service's **Environment** tab set `PLATFORM_OWNER_EMAIL` and `PLATFORM_OWNER_PASSWORD` (at least 12 characters; use a password you use nowhere else). Save; Render redeploys and creates the account.
+2. Open `https://<your-address>/platform/login`, sign in, and follow the screen to add the key to your authenticator app. Enter the 6-digit code to finish.
+3. **Delete both variables afterwards.** They are only used while no platform account exists.
+
+On a machine with a shell: `php artisan platform:create-user you@example.com --role=owner` (asks for the password). Roles: `owner` and `admin` can suspend or reactivate; `support` can only look.

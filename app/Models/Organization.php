@@ -12,6 +12,11 @@ class Organization extends Model
 
     protected $fillable = ['name'];
 
+    public function memberships()
+    {
+        return $this->hasMany(Membership::class);
+    }
+
     public function companies()
     {
         return $this->hasMany(Company::class);

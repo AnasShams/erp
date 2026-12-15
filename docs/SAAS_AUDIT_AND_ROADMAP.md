@@ -280,3 +280,10 @@ No browser run, no load test, no production environment (none exists), no review
 - Email verification (`MustVerifyEmail`, signed link, works signed out); unverified users are held at `/email/verify`. The migration marks every existing account verified, and accounts an admin creates by hand are verified too.
 - Invitations (`/invitations`): 7-day single-use link, only the SHA-256 hash stored, resend (issues a new link, old one dies), revoke, one open invitation per address. A new person sets name and password; an existing account must be signed in as the invited address and gets a membership in the new organisation without touching its home organisation.
 - Skipped on purpose: the multi-step onboarding wizard (signup collects organisation and company name; company details come later), trials (Phase 4), disposable-email blocking, domain verification.
+
+**Phase 3** built:
+- Separate `platform` guard and `platform_users` table (owner / admin / support), sign-in `/platform/login`: password, then a time-based code (own RFC 6238 implementation, checked against the published test vectors). The authenticator must be enrolled at first sign-in, a code works once (replay refused), failures are throttled.
+- Screens: organisations (search, companies, people count), organisation detail (companies, members, roles), global user search, platform audit log (sign-ins, failed attempts, suspensions, new platform accounts).
+- Suspend / reactivate an organisation (reason required, audited). Suspended organisations are locked out on the next request, with and without memberships on, and hidden from the organisation chooser.
+- Platform staff cannot reach tenant screens and tenant users cannot reach `/platform`; the portal reads only organisation, company, user and membership data, never business records.
+- Left for later: a separate host/IP allow-list for `/platform`, managing platform accounts from the UI, disabling a tenant user from the portal, usage and plan limits (Phase 4), support-access grants and health/job monitoring (Phase 7), a database role that cannot read business tables for the portal.
