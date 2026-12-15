@@ -261,3 +261,16 @@ Total through phase 7 is roughly 25-32 weeks for one developer [A]. Each phase s
 
 ### What was not verified
 No browser run, no load test, no production environment (none exists), no review of `node_modules`/vendor, and no re-run of the test suite for this report. Mail, queue workers and storage have no implementation, so their isolation is a design requirement, not a tested property.
+
+---
+
+## Progress log
+
+**Phase 0** done (money, password reset, audit trail, CI, backups).
+
+**Phase 1** built, switched off by default (`ERP_USE_MEMBERSHIPS=false`):
+- Tables `roles`, `role_permissions`, `memberships`, plus `company_user.role_id`. Deviation from the plan: `company_user` doubles as the company membership instead of a new `company_memberships` table (same behaviour, one table fewer, no second copy to keep in sync).
+- System roles are copied from `config/erp.php` into the database (`Role::syncSystemRoles()`); the config stays the source until custom roles get an editor.
+- The migration itself backfills one membership per existing user; `php artisan erp:backfill-memberships [--dry-run]` repeats it safely.
+- With the flag on: organisation chooser when a user has several, per-organisation role, per-company role override. Users and companies admin screens work on the organisation being worked in.
+- Known limits: an admin cannot yet add an existing account from another organisation (needs the Phase 2 invitation); roles cannot be created or edited in the UI; `users.organization_id` and `users.role` are still written (contract step comes after the flag has been on in production).

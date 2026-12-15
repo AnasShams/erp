@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Membership;
 use App\Models\User;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ class UserController extends Controller
 {
     public function index()
     {
-        return view('admin.users', ['users' => User::where('organization_id', auth()->user()->organization_id)->orderBy('name')->get()]);
+        return view('admin.users', ['users' => User::whereHas('memberships', fn ($q) => $q->where('organization_id', auth()->user()->currentOrganizationId()))->orderBy('name')->get()]);
     }
 
     public function create()
@@ -30,7 +31,7 @@ class UserController extends Controller
         $data['is_active'] = $request->boolean('is_active');
 
         // Same organisation as the admin, with access to the company being worked in.
-        $user = User::create($data + ['organization_id' => auth()->user()->organization_id]);
+        $user = User::create($data + ['organization_id' => auth()->user()->currentOrganizationId()]);
         $user->companies()->attach(Tenant::id());
 
         return redirect()->route('users.index')->with('success', 'User created.');
@@ -65,6 +66,13 @@ class UserController extends Controller
             $data['is_active'] = true;
         }
 
+        // The role belongs to the membership in this organisation; users.role only mirrors the home organisation.
+        $organizationId = auth()->user()->currentOrganizationId();
+        Membership::assign($user, $organizationId, $data['role']);
+        if ($user->organization_id !== $organizationId) {
+            unset($data['role']);
+        }
+
         $user->update($data);
 
         return redirect()->route('users.index')->with('success', 'User updated.');
@@ -72,6 +80,6 @@ class UserController extends Controller
 
     private function ensureSameOrganization(User $user): void
     {
-        abort_unless($user->organization_id === auth()->user()->organization_id, 404);
+        abort_unless($user->memberships()->where('organization_id', auth()->user()->currentOrganizationId())->exists(), 404);
     }
 }

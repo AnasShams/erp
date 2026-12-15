@@ -2,20 +2,44 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Role;
 use App\Support\Tenant;
 use Closure;
 use Illuminate\Http\Request;
 
-/** Picks the company for this request. Access is re-checked every time, not trusted from the session. */
+/** Picks the organisation and company for this request. Access is re-checked every time, not trusted from the session. */
 class SetCompany
 {
     public function handle(Request $request, Closure $next)
     {
-        $companies = $request->user()->companies()->orderBy('name')->get();
+        $user = $request->user();
+        $membership = null;
+
+        if (config('erp.use_memberships')) {
+            $memberships = $user->memberships()->where('status', 'active')->with(['organization', 'role'])->get()->sortBy('organization.name');
+            abort_if($memberships->isEmpty(), 403, 'Your account has no organisation.');
+
+            $membership = $memberships->firstWhere('organization_id', $request->session()->get('organization_id'))
+                ?? ($memberships->count() === 1 ? $memberships->first() : null);
+
+            if (! $membership) {
+                return redirect()->route('organizations.index'); // several organisations and none chosen yet
+            }
+            $user->activeOrganizationId = $membership->organization_id;
+            view()->share('myOrganizations', $memberships);
+        }
+
+        $companies = $user->companies()->orderBy('name')->get();
         $company = $companies->firstWhere('id', $request->session()->get('company_id')) ?? $companies->first();
 
         abort_unless($company, 403, 'Your account has no company assigned.');
         Tenant::set($company);
+
+        if ($membership) {
+            // A company-specific role beats the organisation role.
+            $role = $company->pivot->role_id ? Role::findOrFail($company->pivot->role_id) : $membership->role;
+            $user->usePermissions($role->permissionList());
+        }
 
         view()->share(['currentCompany' => $company, 'myCompanies' => $companies]);
 

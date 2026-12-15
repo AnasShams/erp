@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProductController;
@@ -31,6 +32,11 @@ Route::middleware('guest')->group(function () {
  | Permissions per role live in config/erp.php.
  */
 Route::middleware(['auth', 'active'])->post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('organizations', [OrganizationController::class, 'index'])->name('organizations.index');
+    Route::post('organizations', [OrganizationController::class, 'switch'])->name('organizations.switch');
+});
 
 Route::middleware(['auth', 'active', 'company'])->group(function () {
     Route::post('company', [CompanyController::class, 'switch'])->name('company.switch');

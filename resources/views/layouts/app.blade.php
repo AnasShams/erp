@@ -30,6 +30,9 @@
     <div class="shell">
         <aside class="sidebar">
             <div class="brand">Practice ERP</div>
+            @if (isset($myOrganizations) && $myOrganizations->count() > 1)
+                <a href="{{ route('organizations.index') }}">Switch organisation</a>
+            @endif
             @isset($currentCompany)
                 @if ($myCompanies->count() > 1)
                     <form method="POST" action="{{ route('company.switch') }}">

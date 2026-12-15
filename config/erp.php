@@ -15,6 +15,9 @@ $allViews = [
 ];
 
 return [
+    // Phase 1 switch: true = roles and organisations come from the memberships tables, false = the old users.role column.
+    'use_memberships' => (bool) env('ERP_USE_MEMBERSHIPS', false),
+
     // Which chart-of-accounts code each posting role uses. Change a code here, not in the services.
     // These are the defaults; a company overrides them in companies.settings['accounts'].
     'accounts' => [

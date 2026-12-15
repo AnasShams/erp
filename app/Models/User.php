@@ -16,6 +16,21 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    /** Set per request by SetCompany: the organisation the user is working in, and (when memberships are on) their permissions there. */
+    public ?string $activeOrganizationId = null;
+
+    private ?array $activePermissions = null;
+
+    protected static function booted(): void
+    {
+        // Keeps the membership in step with the home organisation and role, so both models agree during the migration.
+        static::saved(function (User $user) {
+            if (($user->wasRecentlyCreated || $user->wasChanged(['organization_id', 'role'])) && array_key_exists($user->role, config('erp.roles'))) {
+                Membership::assign($user, $user->organization_id, $user->role);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -30,10 +45,25 @@ class User extends Authenticatable
         return $this->belongsTo(Organization::class);
     }
 
-    /** Companies this user may open, always limited to their own organisation. */
+    public function memberships()
+    {
+        return $this->hasMany(Membership::class);
+    }
+
+    public function currentOrganizationId(): string
+    {
+        return $this->activeOrganizationId ?? $this->organization_id;
+    }
+
+    /** Companies this user may open, always limited to the organisation they are working in. */
     public function companies()
     {
-        return $this->belongsToMany(Company::class)->where('companies.organization_id', $this->organization_id);
+        return $this->belongsToMany(Company::class)->withPivot('role_id')->where('companies.organization_id', $this->currentOrganizationId());
+    }
+
+    public function usePermissions(array $permissions): void
+    {
+        $this->activePermissions = $permissions;
     }
 
     public function isAdmin(): bool
@@ -48,6 +78,6 @@ class User extends Authenticatable
             return false;
         }
 
-        return in_array($permission, config("erp.permissions.{$this->role}", []), true);
+        return in_array($permission, $this->activePermissions ?? config("erp.permissions.{$this->role}", []), true);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Company;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,11 +13,11 @@ class CompanyController extends Controller
     /** Companies of the admin's own organisation, with who may open each. */
     public function index(Request $request)
     {
-        $organizationId = $request->user()->organization_id;
+        $organizationId = $request->user()->currentOrganizationId();
 
         return view('admin.companies', [
             'companies' => Company::where('organization_id', $organizationId)->with('users')->orderBy('name')->get(),
-            'users'     => User::where('organization_id', $organizationId)->orderBy('name')->get(),
+            'users'     => User::whereHas('memberships', fn ($q) => $q->where('organization_id', $organizationId))->orderBy('name')->get(),
         ]);
     }
 
@@ -24,10 +25,10 @@ class CompanyController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255',
-                Rule::unique('companies', 'name')->where('organization_id', $request->user()->organization_id)],
+                Rule::unique('companies', 'name')->where('organization_id', $request->user()->currentOrganizationId())],
         ]);
 
-        $company = Company::provision($request->user()->organization, $data['name']);
+        $company = Company::provision(Organization::findOrFail($request->user()->currentOrganizationId()), $data['name']);
         $company->users()->attach($request->user()->id);
 
         return back()->with('success', "Company {$company->name} created with a chart of accounts and a main warehouse.");
@@ -36,11 +37,11 @@ class CompanyController extends Controller
     public function access(Request $request, Company $company)
     {
         $admin = $request->user();
-        abort_unless($company->organization_id === $admin->organization_id, 404);
+        abort_unless($company->organization_id === $admin->currentOrganizationId(), 404);
 
         $data = $request->validate([
             'users'   => 'array',
-            'users.*' => [Rule::exists('users', 'id')->where('organization_id', $admin->organization_id)],
+            'users.*' => [Rule::exists('memberships', 'user_id')->where('organization_id', $admin->currentOrganizationId())->where('status', 'active')],
         ]);
 
         // The admin doing the change always keeps access, so a company cannot be orphaned.
