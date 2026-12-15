@@ -10,7 +10,7 @@ class Product extends Model
 {
     use Auditable, BelongsToCompany;
 
-    protected $fillable = ['sku', 'name', 'unit', 'cost_price', 'sale_price', 'reorder_level', 'is_active'];
+    protected $fillable = ['sku', 'name', 'unit', 'cost_price', 'sale_price', 'reorder_level', 'tax_category', 'is_active'];
 
     protected $casts = [
         'cost_price'    => 'decimal:4',

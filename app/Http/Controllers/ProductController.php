@@ -22,7 +22,7 @@ class ProductController extends Controller
 
     public function create()
     {
-        return view('products.form', ['product' => new Product(['unit' => 'pcs', 'is_active' => true])]);
+        return view('products.form', ['product' => new Product(['unit' => 'pcs', 'is_active' => true, 'tax_category' => 'standard'])]);
     }
 
     public function store(Request $request)
@@ -67,6 +67,7 @@ class ProductController extends Controller
             'unit'          => 'required|string|max:20',
             'sale_price'    => 'required|numeric|min:0',
             'reorder_level' => 'required|numeric|min:0',
+            'tax_category'  => 'sometimes|in:standard,zero,exempt', // left out = unchanged (standard for a new product)
             // Cost is normally maintained by purchasing (weighted average); this is for initial setup.
             'cost_price'    => 'nullable|numeric|min:0',
         ]);

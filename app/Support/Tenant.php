@@ -81,6 +81,25 @@ class Tenant
         return Money::mul($net, Money::div($rate ?? static::vatRate(), 100, 6));
     }
 
+    /**
+     * VAT split of an order's lines: net that is zero-rated, net that is exempt, VAT on the rest at the company rate.
+     * The standard-rated net is whatever remains of the order total, so rounding never leaves a gap.
+     * @param iterable $lines order lines with a loaded product
+     */
+    public static function vatSplit(string $orderTotal, iterable $lines): array
+    {
+        $zero = $exempt = '0.00';
+        foreach ($lines as $line) {
+            match ($line->product->tax_category) {
+                'zero'   => $zero = Money::add($zero, $line->line_total),
+                'exempt' => $exempt = Money::add($exempt, $line->line_total),
+                default  => null,
+            };
+        }
+
+        return ['zero' => $zero, 'exempt' => $exempt, 'tax' => static::vat(Money::sub($orderTotal, Money::add($zero, $exempt)))];
+    }
+
     /** Prefix for any per-company cache key or file path. */
     public static function path(string $suffix): string
     {

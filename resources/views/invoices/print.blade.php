@@ -18,6 +18,8 @@ table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:6px 8px;bo
 </table>
 <table class="tot" style="width:320px;margin-left:auto">
     <tr><td>Amount before VAT</td><td class="num">{{ number_format($invoice->subtotal, 2) }}</td></tr>
+    @if ((float) $invoice->zero_rated_net > 0)<tr><td>of which zero-rated</td><td class="num">{{ number_format($invoice->zero_rated_net, 2) }}</td></tr>@endif
+    @if ((float) $invoice->exempt_net > 0)<tr><td>of which exempt</td><td class="num">{{ number_format($invoice->exempt_net, 2) }}</td></tr>@endif
     <tr><td>VAT {{ rtrim(rtrim($invoice->tax_rate, '0'), '.') ?: '0' }}%</td><td class="num">{{ number_format($invoice->tax, 2) }}</td></tr>
     <tr><td><strong>Total</strong></td><td class="num"><strong>{{ number_format($invoice->total, 2) }}</strong></td></tr>
     @if ((float) $invoice->credited > 0)<tr><td>Credit notes</td><td class="num">-{{ number_format($invoice->credited, 2) }}</td></tr>@endif

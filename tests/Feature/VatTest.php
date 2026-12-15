@@ -170,4 +170,47 @@ class VatTest extends TestCase
         $this->actingAs($sales)->post("/invoices/{$invoice->id}/credit", ['amount' => '1', 'reason' => 'x', 'credit_date' => now()->toDateString()])->assertForbidden();
         $this->actingAs($sales)->put("/companies/{$company->id}/tax", ['vat_rate' => '0'])->assertForbidden();
     }
+
+    public function test_zero_rated_and_exempt_products_carry_no_vat_and_are_reported_separately(): void
+    {
+        $this->setVat('15');
+        $std = Product::where('sku', 'MOU-001')->firstOrFail();
+        $zero = Product::create(['sku' => 'Z-1', 'name' => 'Zero item', 'unit' => 'pcs', 'sale_price' => 50, 'reorder_level' => 0, 'tax_category' => 'zero']);
+        $exempt = Product::create(['sku' => 'E-1', 'name' => 'Exempt item', 'unit' => 'pcs', 'sale_price' => 50, 'reorder_level' => 0, 'tax_category' => 'exempt']);
+        foreach ([$zero, $exempt] as $p) {
+            app(\App\Services\StockService::class)->move($p, Warehouse::where('code', 'MAIN')->first()->id, 10, 'adjustment', null, '5.0000', 'opening');
+        }
+
+        $order = SalesOrder::create(['number' => Numbering::next('SO'), 'partner_id' => Partner::whereIn('type', ['customer', 'both'])->first()->id,
+            'warehouse_id' => Warehouse::where('code', 'MAIN')->first()->id, 'order_date' => now()->toDateString(), 'status' => 'draft', 'total' => '400.00']);
+        foreach ([[$std, '200.00'], [$zero, '100.00'], [$exempt, '100.00']] as [$p, $amt]) {
+            $order->lines()->create(['product_id' => $p->id, 'quantity' => 1, 'unit_price' => $amt, 'line_total' => $amt]);
+        }
+        $svc = app(SalesService::class);
+        $svc->confirm($order);
+        $svc->deliver($order);
+        $invoice = $svc->invoice($order);
+
+        $this->assertSame(['400.00', '30.00', '430.00', '100.00', '100.00'], [$invoice->subtotal, $invoice->tax, $invoice->total, $invoice->zero_rated_net, $invoice->exempt_net]);
+        $this->assertSame('-30.00', $this->net('2100'));
+
+        // A partial credit takes its share of the VAT; a full credit gives back exactly the VAT charged.
+        $note = app(InvoiceService::class)->credit($invoice, '200.00', 'half');
+        $this->assertSame('15.00', $note->tax);
+        $note2 = app(InvoiceService::class)->credit($invoice->fresh(), '200.00', 'rest');
+        $this->assertSame('15.00', $note2->tax);
+        $this->assertSame('credited', $invoice->fresh()->status);
+        $this->assertSame('0.00', $this->net('2100'));
+
+        $this->actingAs(\App\Models\User::where('role', 'accountant')->firstOrFail())->get('/accounting/vat')->assertOk()->assertSee('Zero-rated')->assertSee('100.00');
+    }
+
+    public function test_the_product_form_saves_the_vat_treatment_and_rejects_nonsense(): void
+    {
+        $admin = \App\Models\User::where('role', 'admin')->firstOrFail();
+        $base = ['sku' => 'NEW-1', 'name' => 'New', 'unit' => 'pcs', 'sale_price' => 5, 'reorder_level' => 0];
+        $this->actingAs($admin)->post('/products', $base + ['tax_category' => 'exempt'])->assertSessionHasNoErrors();
+        $this->assertSame('exempt', Product::where('sku', 'NEW-1')->value('tax_category'));
+        $this->post('/products', ['sku' => 'NEW-2'] + $base + ['tax_category' => 'bogus'])->assertSessionHasErrors('tax_category');
+    }
 }

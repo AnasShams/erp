@@ -323,3 +323,9 @@ No browser run, no load test, no production environment (none exists), no review
 - Fixed in passing: the new VAT report compared dates as text and would have dropped documents dated on the last day of the range.
 - shortcut: PDFs come from the browser's print dialog, not a server-side PDF library, so nothing can be emailed as an attachment yet; Arabic and RTL (last phase) are also easier to get right in the browser than in a PDF library. Add a server-side PDF when emailing invoices is needed.
 - Left for later: cash flow, general ledger and customer statements, export to Excel/CSV, comparison periods, printing orders and credit notes on their own, ZATCA QR code, company logo and bank details on invoices.
+
+**Phase 8, per-line VAT** built:
+- Each product is standard-rated (the company rate), zero-rated or exempt (Products form). New invoices and bills add VAT only on the standard-rated lines and remember the zero-rated and exempt net amounts; the print page and the VAT report show them separately.
+- Credit notes now take their share of the document's own VAT (in proportion), so they are right for mixed documents; a full credit returns exactly the VAT charged.
+- Existing documents and products count as standard-rated. A change to a product's treatment affects only documents created afterwards.
+- Left for later: more than one standard rate (only the company rate), treatment overridden per order line, credit notes split by treatment in the report, reverse-charge and imports, VAT on stock adjustments and expenses.

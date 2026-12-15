@@ -96,8 +96,15 @@ class AccountingController extends Controller
         ];
         $output = $side('customer');
         $input  = $side('vendor');
+        // Sales and purchases by VAT treatment, from the documents (credit notes are not split by treatment).
+        $by = fn (string $type) => [
+            'zero'     => $sum($docs->get($type, collect()), 'zero_rated_net'),
+            'exempt'   => $sum($docs->get($type, collect()), 'exempt_net'),
+            'standard' => Money::sub(Money::sub($sum($docs->get($type, collect()), 'subtotal'), $sum($docs->get($type, collect()), 'zero_rated_net')), $sum($docs->get($type, collect()), 'exempt_net')),
+            'credits'  => $sum($notes->get($type, collect()), 'subtotal'),
+        ];
 
-        return view('accounting.vat', compact('from', 'to', 'output', 'input') + ['payable' => Money::sub($output['vat'], $input['vat'])]);
+        return view('accounting.vat', compact('from', 'to', 'output', 'input') + ['salesBy' => $by('customer'), 'purchasesBy' => $by('vendor')] + ['payable' => Money::sub($output['vat'], $input['vat'])]);
     }
 
     public function profitLoss(Request $request, AccountingService $accounting)

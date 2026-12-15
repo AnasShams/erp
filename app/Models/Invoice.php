@@ -13,7 +13,7 @@ class Invoice extends Model
 
     protected $fillable = [
         'number', 'type', 'partner_id', 'sales_order_id', 'purchase_order_id',
-        'invoice_date', 'due_date', 'subtotal', 'tax', 'tax_rate', 'total', 'paid', 'credited', 'status',
+        'invoice_date', 'due_date', 'subtotal', 'tax', 'tax_rate', 'zero_rated_net', 'exempt_net', 'total', 'paid', 'credited', 'status',
     ];
 
     protected $casts = [

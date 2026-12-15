@@ -91,6 +91,8 @@ class PurchaseService
         return DB::transaction(function () use ($order) {
             $order = $this->lock($order, ['received'], 'billed');
 
+            $split = Tenant::vatSplit($order->total, $order->lines()->with('product')->get());
+
             $bill = Invoice::create([
                 'number'            => Numbering::next('BILL'),
                 'type'              => 'vendor',
@@ -100,7 +102,9 @@ class PurchaseService
                 'due_date'          => now()->addDays(30)->toDateString(),
                 'subtotal'          => $order->total,
                 'tax_rate'          => Tenant::vatRate(),
-                'tax'               => $tax = Tenant::vat($order->total),
+                'tax'               => $tax = $split['tax'],
+                'zero_rated_net'    => $split['zero'],
+                'exempt_net'        => $split['exempt'],
                 'total'             => $gross = Money::add($order->total, $tax),
                 'paid'              => 0,
                 'status'            => 'posted',

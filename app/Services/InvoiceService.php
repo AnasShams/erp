@@ -63,7 +63,7 @@ class InvoiceService
     }
 
     /**
-     * Credit note: reduces what is owed on a posted invoice or bill by a net amount plus VAT at the invoice's own rate.
+     * Credit note: reduces what is owed on a posted invoice or bill by a net amount plus its share of the document's VAT.
      * Money only: goods returned are not put back into stock by this (shortcut: do a stock adjustment as well).
      *   customer: Dr Sales + Dr VAT payable / Cr Receivable      vendor: Dr Payable / Cr Inventory + Cr VAT receivable
      */
@@ -77,7 +77,8 @@ class InvoiceService
             }
 
             $net   = Money::round($net);
-            $tax   = Tenant::vat($net, $invoice->tax_rate);
+            // In proportion to the document's own VAT: right for single-rate and mixed documents alike (a full credit returns exactly its VAT).
+            $tax   = Money::cmp($invoice->subtotal, 0) > 0 ? Money::round(bcdiv(bcmul($net, Money::s($invoice->tax), 12), Money::s($invoice->subtotal), 12)) : '0.00';
             $total = Money::add($net, $tax);
 
             if (Money::cmp($net, 0) <= 0 || Money::cmp($total, $invoice->balance) > 0) {
