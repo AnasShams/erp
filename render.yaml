@@ -1,0 +1,48 @@
+# Render Blueprint: one web service (built from the Dockerfile) and one PostgreSQL database.
+# Every push to the main branch rebuilds and redeploys automatically.
+services:
+  - type: web
+    name: practice-erp
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: Practice ERP
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_URL
+        sync: false          # set to the https URL Render gives you, e.g. https://practice-erp.onrender.com
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: erp-db
+          property: connectionString
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: ERP_USE_MEMBERSHIPS
+        value: "true"
+      # Email goes to the log until a real provider is set (MAIL_MAILER=smtp plus MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS).
+      - key: MAIL_MAILER
+        value: log
+
+databases:
+  - name: erp-db
+    plan: free
+    databaseName: erp
+    user: erp_app

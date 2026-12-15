@@ -12,6 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // shortcut: trusts every proxy; fine while the only way in is the host's load balancer, restrict the list if that changes.
+        $middleware->trustProxies(at: '*');
         $middleware->alias([
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
             'company' => \App\Http\Middleware\SetCompany::class,
