@@ -37,7 +37,7 @@ class OnboardingTest extends TestCase
         Notification::assertSentTo($user, VerifyEmail::class);
         $this->assertSame('owner', $user->memberships()->with('role')->first()->role->key);
         $company = Company::where('name', 'Nora Shop LLC')->firstOrFail();
-        $this->assertSame(10, \App\Models\Account::withoutGlobalScopes()->where('company_id', $company->id)->count());
+        \App\Support\Tenant::run($company, fn () => $this->assertSame(10, \App\Models\Account::count())); // seen through row-level security too
 
         // Signed in but unverified: held at the notice page.
         $this->actingAs($user)->get('/')->assertRedirect(route('verification.notice'));
