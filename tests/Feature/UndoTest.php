@@ -243,4 +243,26 @@ class UndoTest extends TestCase
         $this->expectException(DomainException::class);
         $accounting->reverse($reversal, 'Reverse the reversal');
     }
+
+    public function test_average_cost_does_not_drift_from_the_ledger(): void
+    {
+        $item = Product::create(['sku' => 'DRIFT-1', 'name' => 'Drift', 'unit' => 'pc', 'sale_price' => 20, 'reorder_level' => 0]);
+        $buy  = app(PurchaseService::class);
+        $inventoryBefore = $this->net('1200');
+
+        foreach ([[3, 10], [4, 11]] as [$qty, $cost]) {
+            $po = $this->order(PurchaseOrder::class, $item, $qty, $cost);
+            $buy->confirm($po);
+            $buy->receive($po->fresh());
+            $buy->bill($po->fresh());
+        }
+        $this->assertSame('10.5714', $item->fresh()->cost_price);   // (30 + 44) / 7, was 10.57 and lost a cent
+
+        $sale = $this->order(SalesOrder::class, $item, 7, 20);
+        app(SalesService::class)->confirm($sale);
+        app(SalesService::class)->deliver($sale->fresh());
+
+        // Everything bought (74.00) left as cost of goods sold: no stray cent stays in Inventory.
+        $this->assertSame($inventoryBefore, $this->net('1200'));
+    }
 }

@@ -2,16 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 
 class StockMove extends Model
 {
+    use BelongsToCompany;
+
     protected $fillable = [
         'product_id', 'warehouse_id', 'quantity', 'unit_cost', 'type',
         'reference_type', 'reference_id', 'note', 'user_id',
     ];
 
-    protected $casts = ['quantity' => 'decimal:3', 'unit_cost' => 'decimal:2'];
+    protected $casts = ['quantity' => 'decimal:3', 'unit_cost' => 'decimal:4'];
 
     public function product()
     {

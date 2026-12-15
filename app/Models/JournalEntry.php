@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
+use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 
 class JournalEntry extends Model
 {
+    use Auditable, BelongsToCompany;
+
     protected $fillable = ['number', 'date', 'memo', 'source_type', 'source_id', 'user_id', 'reversal_of_id'];
 
     protected $casts = ['date' => 'date'];

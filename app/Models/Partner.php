@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 
 class Partner extends Model
 {
-    use Auditable;
+    use Auditable, BelongsToCompany;
 
     protected $fillable = ['name', 'type', 'email', 'phone', 'address', 'is_active'];
 

@@ -3,16 +3,17 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
-    use Auditable;
+    use Auditable, BelongsToCompany;
 
     protected $fillable = ['sku', 'name', 'unit', 'cost_price', 'sale_price', 'reorder_level', 'is_active'];
 
     protected $casts = [
-        'cost_price'    => 'decimal:2',
+        'cost_price'    => 'decimal:4',
         'sale_price'    => 'decimal:2',
         'reorder_level' => 'decimal:3',
         'is_active'     => 'boolean',

@@ -70,7 +70,7 @@ class InvoiceController extends Controller
         ]);
 
         return $this->run(
-            fn () => $service->pay($invoice, (float) $data['amount'], $data['method'], $data['reference'] ?? null, $data['payment_date']),
+            fn () => $service->pay($invoice, $data['amount'], $data['method'], $data['reference'] ?? null, $data['payment_date']),
             'Payment recorded and posted to accounting.'
         );
     }

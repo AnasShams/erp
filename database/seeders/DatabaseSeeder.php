@@ -2,42 +2,33 @@
 
 namespace Database\Seeders;
 
-use App\Models\Account;
+use App\Models\Company;
+use App\Models\Organization;
 use App\Models\Partner;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\AccountingService;
 use App\Services\StockService;
+use App\Support\Tenant;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $organization = Organization::create(['name' => 'Demo Organisation']);
+        $company = Company::provision($organization, 'Demo Company');
+        // Stays selected afterwards, so tests can use the models straight away.
+        Tenant::set($company);
+
         // Users: one per role. Password for all of them is "password".
         foreach (['admin' => 'Admin', 'sales' => 'Sam Sales', 'purchasing' => 'Paula Purchasing', 'warehouse' => 'Wally Warehouse', 'accountant' => 'Alex Accountant'] as $role => $name) {
-            User::create(['name' => $name, 'email' => "{$role}@erp.test", 'password' => 'password', 'role' => $role]);
+            User::create(['organization_id' => $organization->id, 'name' => $name, 'email' => "{$role}@erp.test", 'password' => 'password', 'role' => $role])
+                ->companies()->attach($company->id);
         }
 
-        Warehouse::create(['code' => 'MAIN', 'name' => 'Main Warehouse']);
         Warehouse::create(['code' => 'SEC', 'name' => 'Secondary Warehouse']);
-
-        // Chart of accounts. The codes below are used by the services, do not renumber them.
-        foreach ([
-            ['1000', 'Cash', 'asset'],
-            ['1010', 'Bank', 'asset'],
-            ['1100', 'Accounts Receivable', 'asset'],
-            ['1200', 'Inventory', 'asset'],
-            ['2000', 'Accounts Payable', 'liability'],
-            ['3000', "Owner's Equity", 'equity'],
-            ['4000', 'Sales Revenue', 'revenue'],
-            ['5000', 'Cost of Goods Sold', 'expense'],
-            ['5100', 'Inventory Adjustments', 'expense'],
-            ['6000', 'General Expenses', 'expense'],
-        ] as [$code, $name, $type]) {
-            Account::create(compact('code', 'name', 'type'));
-        }
 
         Partner::create(['name' => 'Acme Retail Ltd', 'type' => 'customer', 'email' => 'buyer@acme.test', 'phone' => '+1 555 0100']);
         Partner::create(['name' => 'Northwind Traders', 'type' => 'customer', 'email' => 'orders@northwind.test']);

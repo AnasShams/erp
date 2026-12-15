@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use App\Models\AuditLog;
+use App\Support\Tenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
@@ -17,10 +18,11 @@ trait Auditable
         static::created(fn (Model $m) => static::writeAudit($m, 'created', $m->getAttributes()));
 
         static::updated(function (Model $m) {
-            $changes = $m->getChanges();
-            unset($changes['updated_at']);
-            if ($changes) {
-                static::writeAudit($m, 'updated', $changes);
+            $changes = Arr::except($m->getChanges(), ['updated_at']);
+            // Each changed field keeps what it was and what it became.
+            $diff = collect($changes)->map(fn ($new, $field) => ['from' => $m->getOriginal($field), 'to' => $new])->all();
+            if ($diff) {
+                static::writeAudit($m, 'updated', $diff);
             }
         });
 
@@ -29,6 +31,12 @@ trait Auditable
 
     protected static function writeAudit(Model $m, string $action, array $data): void
     {
+        // Users are platform data: outside a company (login, seeding, console) there is no log to write to.
+        // Business models cannot be saved without a company at all, so none of their changes are skipped.
+        if (! Tenant::has()) {
+            return;
+        }
+
         AuditLog::create([
             'user_id'        => Auth::id(),
             'action'         => $action,

@@ -21,6 +21,7 @@
             ['accounting.accounts', 'Chart of accounts', 'accounting.accounts', 'accounting.view'],
             ['accounting.journal', 'Journal', 'accounting.journal*', 'accounting.view'],
             ['accounting.trial', 'Trial balance', 'accounting.trial', 'accounting.view'],
+            ['companies.index', 'Companies', 'companies.*', 'user.manage'],
             ['users.index', 'Users', 'users.*', 'user.manage'],
             ['roles.index', 'Roles & permissions', 'roles.*', 'user.manage'],
             ['audit.index', 'Audit log', 'audit.*', 'audit.view'],
@@ -29,6 +30,19 @@
     <div class="shell">
         <aside class="sidebar">
             <div class="brand">Practice ERP</div>
+            @isset($currentCompany)
+                @if ($myCompanies->count() > 1)
+                    <form method="POST" action="{{ route('company.switch') }}">
+                        @csrf
+                        <select name="company_id" aria-label="Company">
+                            @foreach ($myCompanies as $c)<option value="{{ $c->id }}" @selected($c->id === $currentCompany->id)>{{ $c->name }}</option>@endforeach
+                        </select>
+                        <button type="submit">Switch company</button>
+                    </form>
+                @else
+                    <div>{{ $currentCompany->name }}</div>
+                @endif
+            @endisset
             @foreach ($nav as $item)
                 @if (! $item[3] || auth()->user()->canAny((array) $item[3]))
                     <a href="{{ route($item[0]) }}" class="{{ request()->routeIs($item[2]) ? 'active' : '' }}">{{ $item[1] }}</a>

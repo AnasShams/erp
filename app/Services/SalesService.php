@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Invoice;
 use App\Models\SalesOrder;
+use App\Support\Money;
+use App\Support\Tenant;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -33,10 +35,10 @@ class SalesService
     {
         DB::transaction(function () use ($order) {
             $order = $this->lock($order, ['confirmed'], 'delivered');
-            $cogs = 0.0;
+            $cogs = '0.00';
 
             foreach ($order->lines()->with('product')->get() as $line) {
-                $cost = (float) $line->product->cost_price;
+                $cost = Money::s($line->product->cost_price);
                 $this->stock->move(
                     $line->product,
                     $order->warehouse_id,
@@ -47,13 +49,13 @@ class SalesService
                     "Delivery {$order->number}"
                 );
                 $line->update(['unit_cost' => $cost]);
-                $cogs += round((float) $line->quantity * $cost, 2);
+                $cogs = Money::add($cogs, Money::mul($line->quantity, $cost));
             }
 
-            if ($cogs > 0) {
+            if (Money::cmp($cogs, 0) > 0) {
                 $this->accounting->post("Cost of goods sold {$order->number}", [
-                    ['account' => config('erp.accounts.cogs'), 'debit' => $cogs],
-                    ['account' => config('erp.accounts.inventory'), 'credit' => $cogs],
+                    ['account' => Tenant::account('cogs'), 'debit' => $cogs],
+                    ['account' => Tenant::account('inventory'), 'credit' => $cogs],
                 ], $order);
             }
 
@@ -78,7 +80,7 @@ class SalesService
                     (float) $line->quantity,
                     'delivery_return',
                     $order,
-                    (float) $line->unit_cost,
+                    Money::s($line->unit_cost),
                     "Delivery reversed {$order->number}"
                 );
                 $line->update(['unit_cost' => 0]);
@@ -110,8 +112,8 @@ class SalesService
             ]);
 
             $this->accounting->post("Invoice {$invoice->number} ({$order->number})", [
-                ['account' => config('erp.accounts.receivable'), 'debit' => (float) $order->total],
-                ['account' => config('erp.accounts.sales'), 'credit' => (float) $order->total],
+                ['account' => Tenant::account('receivable'), 'debit' => $order->total],
+                ['account' => Tenant::account('sales'), 'credit' => $order->total],
             ], $invoice);
 
             $order->update(['status' => 'invoiced']);

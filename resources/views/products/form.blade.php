@@ -16,7 +16,7 @@
         <div><label>Reorder level</label><input type="number" step="0.001" min="0" name="reorder_level" value="{{ old('reorder_level', $product->reorder_level ?? 0) }}" required></div>
     </div>
     <label>Cost price <span class="muted">(updated automatically when goods are received)</span></label>
-    <input type="number" step="0.01" min="0" name="cost_price" value="{{ old('cost_price', $product->cost_price ?? 0) }}">
+    <input type="number" step="0.0001" min="0" name="cost_price" value="{{ old('cost_price', $product->cost_price ?? 0) }}" @readonly($product->exists)>
     <label><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $product->is_active))> Active</label>
     <p class="actions"><button class="btn" type="submit">Save</button><a class="btn ghost" href="{{ route('products.index') }}">Cancel</a></p>
 </form>

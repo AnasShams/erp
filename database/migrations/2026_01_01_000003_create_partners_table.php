@@ -10,7 +10,9 @@ return new class extends Migration
     {
         // One table for customers and suppliers; a partner can be both.
         Schema::create('partners', function (Blueprint $table) {
-            $table->id();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('company_id')->constrained();
+            $table->unique(['company_id', 'id']);
             $table->string('name');
             $table->string('type')->default('customer'); // customer | supplier | both
             $table->string('email')->nullable();

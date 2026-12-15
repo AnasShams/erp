@@ -6,6 +6,8 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\PurchaseOrder;
 use App\Models\SalesOrder;
+use App\Support\Money;
+use App\Support\Tenant;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +22,7 @@ class InvoiceService
     {
     }
 
-    public function pay(Invoice $invoice, float $amount, string $method, ?string $reference = null, ?string $date = null): Payment
+    public function pay(Invoice $invoice, string|int|float $amount, string $method, ?string $reference = null, ?string $date = null): Payment
     {
         return DB::transaction(function () use ($invoice, $amount, $method, $reference, $date) {
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
@@ -29,10 +31,10 @@ class InvoiceService
                 throw new DomainException("{$invoice->number} is already {$invoice->status}.");
             }
 
-            $amount  = round($amount, 2);
-            $balance = round((float) $invoice->total - (float) $invoice->paid, 2);
+            $amount  = Money::round($amount);
+            $balance = Money::sub($invoice->total, $invoice->paid);
 
-            if ($amount <= 0 || $amount > $balance + 0.004) {
+            if (Money::cmp($amount, 0) <= 0 || Money::cmp($amount, $balance) > 0) {
                 throw new DomainException("Payment must be between 0.01 and the open balance of {$balance}.");
             }
 
@@ -44,18 +46,18 @@ class InvoiceService
                 'reference'    => $reference,
             ]);
 
-            $cash = $method === 'bank' ? config('erp.accounts.bank') : config('erp.accounts.cash');
+            $cash = $method === 'bank' ? Tenant::account('bank') : Tenant::account('cash');
 
             $lines = $invoice->type === 'customer'
-                ? [['account' => $cash, 'debit' => $amount], ['account' => config('erp.accounts.receivable'), 'credit' => $amount]]
-                : [['account' => config('erp.accounts.payable'), 'debit' => $amount], ['account' => $cash, 'credit' => $amount]];
+                ? [['account' => $cash, 'debit' => $amount], ['account' => Tenant::account('receivable'), 'credit' => $amount]]
+                : [['account' => Tenant::account('payable'), 'debit' => $amount], ['account' => $cash, 'credit' => $amount]];
 
             $this->accounting->post("Payment for {$invoice->number}", $lines, $payment, $payment->payment_date->toDateString());
 
-            $paid = round((float) $invoice->paid + $amount, 2);
+            $paid = Money::add($invoice->paid, $amount);
             $invoice->update([
                 'paid'   => $paid,
-                'status' => $paid >= (float) $invoice->total - 0.004 ? 'paid' : 'posted',
+                'status' => Money::cmp($paid, $invoice->total) >= 0 ? 'paid' : 'posted',
             ]);
 
             return $payment;
@@ -71,7 +73,7 @@ class InvoiceService
         DB::transaction(function () use ($invoice) {
             $invoice = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
 
-            if ((float) $invoice->paid > 0.004) {
+            if (Money::cmp($invoice->paid, 0) > 0) {
                 throw new DomainException('Reverse the payments on this document first.');
             }
             if ($invoice->status !== 'posted') {
@@ -111,7 +113,7 @@ class InvoiceService
 
             $payment->update(['reversed_at' => now()]);
             $invoice->update([
-                'paid'   => max(0, round((float) $invoice->paid - (float) $payment->amount, 2)),
+                'paid'   => max('0.00', Money::sub($invoice->paid, $payment->amount)),
                 'status' => 'posted',
             ]);
         });

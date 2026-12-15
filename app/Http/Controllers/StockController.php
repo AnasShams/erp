@@ -8,6 +8,8 @@ use App\Models\StockMove;
 use App\Models\Warehouse;
 use App\Services\AccountingService;
 use App\Services\StockService;
+use App\Support\Money;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -45,8 +47,8 @@ class StockController extends Controller
     public function storeAdjustment(Request $request, StockService $stock, AccountingService $accounting)
     {
         $data = $request->validate([
-            'product_id'   => 'required|exists:products,id',
-            'warehouse_id' => 'required|exists:warehouses,id',
+            'product_id'   => ['required', Tenant::exists('products')],
+            'warehouse_id' => ['required', Tenant::exists('warehouses')],
             'quantity'     => 'required|numeric|not_in:0',
             'note'         => 'required|string|max:255',
         ]);
@@ -55,15 +57,15 @@ class StockController extends Controller
             DB::transaction(function () use ($data, $stock, $accounting) {
                 $product = Product::findOrFail($data['product_id']);
                 $qty     = (float) $data['quantity'];
-                $cost    = (float) $product->cost_price;
+                $cost    = Money::s($product->cost_price);
 
-                $move  = $stock->move($product, (int) $data['warehouse_id'], $qty, 'adjustment', null, $cost, $data['note']);
-                $value = round(abs($qty) * $cost, 2);
+                $move  = $stock->move($product, $data['warehouse_id'], $qty, 'adjustment', null, $cost, $data['note']);
+                $value = Money::mul(abs($qty), $cost);
 
-                if ($value > 0) {
+                if (Money::cmp($value, 0) > 0) {
                     $accounting->post("Stock adjustment: {$product->sku} ({$data['note']})", $qty > 0
-                        ? [['account' => config('erp.accounts.inventory'), 'debit' => $value], ['account' => config('erp.accounts.inventory_adj'), 'credit' => $value]]
-                        : [['account' => config('erp.accounts.inventory_adj'), 'debit' => $value], ['account' => config('erp.accounts.inventory'), 'credit' => $value]],
+                        ? [['account' => Tenant::account('inventory'), 'debit' => $value], ['account' => Tenant::account('inventory_adj'), 'credit' => $value]]
+                        : [['account' => Tenant::account('inventory_adj'), 'debit' => $value], ['account' => Tenant::account('inventory'), 'credit' => $value]],
                         $move);
                 }
             });

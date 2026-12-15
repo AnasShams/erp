@@ -9,15 +9,21 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('warehouses', function (Blueprint $table) {
-            $table->id();
-            $table->string('code')->unique();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('company_id')->constrained();
+            $table->unique(['company_id', 'id']);
+            $table->string('code');
+            $table->unique(['company_id', 'code']);
             $table->string('name');
             $table->timestamps();
         });
 
         Schema::create('products', function (Blueprint $table) {
-            $table->id();
-            $table->string('sku')->unique();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('company_id')->constrained();
+            $table->unique(['company_id', 'id']);
+            $table->string('sku');
+            $table->unique(['company_id', 'sku']);
             $table->string('name');
             $table->string('unit')->default('pcs');
             $table->decimal('cost_price', 14, 2)->default(0);   // weighted average cost
@@ -30,17 +36,21 @@ return new class extends Migration
         // The stock ledger. Quantity on hand is never stored, it is SUM(quantity).
         // Positive = stock in, negative = stock out.
         Schema::create('stock_moves', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('product_id')->constrained();
-            $table->foreignId('warehouse_id')->constrained();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('company_id')->constrained();
+            $table->unique(['company_id', 'id']);
+            $table->ulid('product_id');
+            $table->foreign(['company_id', 'product_id'])->references(['company_id', 'id'])->on('products');
+            $table->ulid('warehouse_id');
+            $table->foreign(['company_id', 'warehouse_id'])->references(['company_id', 'id'])->on('warehouses');
             $table->decimal('quantity', 14, 3);
             $table->decimal('unit_cost', 14, 2)->default(0);
             $table->string('type');                // receipt | delivery | adjustment
-            $table->nullableMorphs('reference');   // the document that caused the move
+            $table->nullableUlidMorphs('reference');   // the document that caused the move
             $table->string('note')->nullable();
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->ulid('user_id')->nullable(); // no FK: users are platform data
             $table->timestamps();
-            $table->index(['product_id', 'warehouse_id']);
+            $table->index(['company_id', 'product_id', 'warehouse_id']);
         });
     }
 

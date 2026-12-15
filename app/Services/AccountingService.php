@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Account;
 use App\Models\JournalEntry;
+use App\Support\Money;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -22,17 +23,17 @@ class AccountingService
         $lines = collect($lines)
             ->map(fn ($l) => [
                 'account'     => (string) $l['account'],
-                'debit'       => round((float) ($l['debit'] ?? 0), 2),
-                'credit'      => round((float) ($l['credit'] ?? 0), 2),
+                'debit'       => Money::round($l['debit'] ?? 0),
+                'credit'      => Money::round($l['credit'] ?? 0),
                 'description' => $l['description'] ?? null,
             ])
-            ->filter(fn ($l) => $l['debit'] > 0 || $l['credit'] > 0)
+            ->filter(fn ($l) => Money::cmp($l['debit'], 0) > 0 || Money::cmp($l['credit'], 0) > 0)
             ->values();
 
-        $debit  = round($lines->sum('debit'), 2);
-        $credit = round($lines->sum('credit'), 2);
+        $debit  = $lines->reduce(fn ($t, $l) => Money::add($t, $l['debit']), '0.00');
+        $credit = $lines->reduce(fn ($t, $l) => Money::add($t, $l['credit']), '0.00');
 
-        if ($lines->count() < 2 || $debit <= 0 || abs($debit - $credit) > 0.004) {
+        if ($lines->count() < 2 || Money::cmp($debit, 0) <= 0 || Money::cmp($debit, $credit) !== 0) {
             throw new DomainException("Journal entry is not balanced (debit {$debit} vs credit {$credit}).");
         }
 

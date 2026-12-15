@@ -19,8 +19,9 @@ cd erp
 # 2. Copy this overlay over it (merge, overwrite when asked)
 cp -r /path/to/laravel-erp-overlay/. .
 
-# 3. Database
-createdb erp
+# 3. Database, owned by a role that is NOT a superuser (superusers skip row-level security)
+createuser --pwprompt erp_app
+createdb --owner=erp_app erp
 ```
 
 Edit `.env`:
@@ -30,7 +31,7 @@ DB_CONNECTION=pgsql
 DB_HOST=127.0.0.1
 DB_PORT=5432
 DB_DATABASE=erp
-DB_USERNAME=postgres
+DB_USERNAME=erp_app
 DB_PASSWORD=your-password
 ```
 
@@ -52,12 +53,29 @@ Open http://127.0.0.1:8000 and sign in. Every demo account uses the password `pa
 
 The role-to-module map lives in `config/erp.php`.
 
+## Companies and isolation
+
+All customers share one database. An organisation owns companies; every business row carries a `company_id`.
+
+- `App\Support\Tenant` is the only place that knows the current company.
+- New business models use `BelongsToCompany`; new tables need a `company_id`, composite foreign keys and a row-level security policy.
+- Validate ids with `Tenant::exists()` / `Tenant::unique()`, not the plain `exists:` rule.
+- `DB::table()` queries are not scoped by Eloquent: filter by `company_id` yourself.
+- Use `Tenant::path()` for per-company cache keys and file paths. Queued jobs keep their company automatically.
+- Do not put a transaction-mode pooler (PgBouncer) in front without changing `Tenant::applyToDatabase()`.
+
 ## Run the tests
 
 The default Laravel `phpunit.xml` uses in-memory SQLite, which needs `pdo_sqlite`:
 
 ```bash
 php artisan test
+```
+
+SQLite skips the row-level security test. Before a release, also run the suite against PostgreSQL as a non-superuser:
+
+```bash
+DB_CONNECTION=pgsql DB_DATABASE=erp_test DB_USERNAME=erp_app php artisan test
 ```
 
 ## Try the whole loop (5 minutes)
@@ -69,3 +87,11 @@ php artisan test
 5. As admin, open **Audit log**.
 
 See `docs/ARCHITECTURE.md` for how it all fits together.
+
+## Operations (production checklist)
+
+- **Mail:** password reset sends email. `MAIL_MAILER=log` (the default) only writes it to `storage/logs`; set a real mailer in `.env` before launch.
+- **Database role:** the app must connect as a non-superuser without BYPASSRLS (the migration refuses otherwise in production).
+- **Backups:** `bin/backup.sh` dumps the database, checks the dump restores, and keeps the last 14. It needs a separate role that can read every company's rows: `CREATE ROLE erp_backup LOGIN BYPASSRLS CREATEDB PASSWORD '...'; GRANT pg_read_all_data TO erp_backup;` then export `BACKUP_DB_USERNAME` and `BACKUP_DB_PASSWORD`. Run it nightly from cron and copy the files off the machine.
+- **CI:** `.github/workflows/ci.yml` runs the whole suite on PostgreSQL as a non-superuser, including the row-level-security tests.
+- **Money:** amounts use exact decimal maths (`App\Support\Money`); unit costs keep 4 decimals.

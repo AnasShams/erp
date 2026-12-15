@@ -3,9 +3,11 @@
 use App\Http\Controllers\AccountingController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\PartnerController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\RoleController;
@@ -17,14 +19,21 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'email'])->name('password.email')->middleware('throttle:5,1');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'form'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->name('password.update')->middleware('throttle:5,1');
 });
 
 /*
  | Every route below names the ONE permission it needs ("can:xxx").
  | Permissions per role live in config/erp.php.
  */
-Route::middleware(['auth', 'active'])->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::middleware(['auth', 'active'])->post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::middleware(['auth', 'active', 'company'])->group(function () {
+    Route::post('company', [CompanyController::class, 'switch'])->name('company.switch');
     Route::get('/', DashboardController::class)->name('dashboard');
 
     // Master data: many roles may look, only admin may change
@@ -80,6 +89,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     });
 
     // Administration
+    Route::get('companies', [CompanyController::class, 'index'])->name('companies.index')->middleware('can:user.manage');
+    Route::post('companies', [CompanyController::class, 'store'])->name('companies.store')->middleware('can:user.manage');
+    Route::put('companies/{company}/users', [CompanyController::class, 'access'])->name('companies.access')->middleware('can:user.manage');
     Route::resource('users', UserController::class)->except(['show', 'destroy'])->middleware('can:user.manage');
     Route::get('roles', [RoleController::class, 'index'])->name('roles.index')->middleware('can:user.manage');
     Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index')->middleware('can:audit.view');

@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\HandlesActions;
 use App\Models\Account;
 use App\Models\JournalEntry;
 use App\Services\AccountingService;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
 
 class AccountingController extends Controller
@@ -49,7 +50,7 @@ class AccountingController extends Controller
             'date'               => 'required|date',
             'memo'               => 'required|string|max:255',
             'lines'              => 'required|array|min:2',
-            'lines.*.account'    => 'required|exists:accounts,code',
+            'lines.*.account'    => ['required', Tenant::exists('accounts', 'code')],
             'lines.*.debit'      => 'nullable|numeric|min:0',
             'lines.*.credit'     => 'nullable|numeric|min:0',
         ]);

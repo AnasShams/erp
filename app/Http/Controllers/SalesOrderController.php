@@ -9,6 +9,8 @@ use App\Models\SalesOrder;
 use App\Models\Warehouse;
 use App\Services\Numbering;
 use App\Services\SalesService;
+use App\Support\Money;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -43,12 +45,12 @@ class SalesOrderController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'partner_id'          => 'required|exists:partners,id',
-            'warehouse_id'        => 'required|exists:warehouses,id',
+            'partner_id'          => ['required', Tenant::exists('partners')],
+            'warehouse_id'        => ['required', Tenant::exists('warehouses')],
             'order_date'          => 'required|date',
             'notes'               => 'nullable|string|max:1000',
             'lines'               => 'required|array|min:1',
-            'lines.*.product_id'  => 'required|exists:products,id',
+            'lines.*.product_id'  => ['required', Tenant::exists('products')],
             'lines.*.quantity'    => 'required|numeric|gt:0',
             'lines.*.unit_price'  => 'required|numeric|min:0',
         ]);
@@ -65,18 +67,18 @@ class SalesOrderController extends Controller
                 'user_id'      => auth()->id(),
             ]);
 
-            $total = 0;
+            $total = '0.00';
             foreach ($data['lines'] as $line) {
-                $lineTotal = round((float) $line['quantity'] * (float) $line['unit_price'], 2);
+                $lineTotal = Money::mul($line['quantity'], $line['unit_price']);
                 $order->lines()->create([
                     'product_id' => $line['product_id'],
                     'quantity'   => $line['quantity'],
                     'unit_price' => $line['unit_price'],
                     'line_total' => $lineTotal,
                 ]);
-                $total += $lineTotal;
+                $total = Money::add($total, $lineTotal);
             }
-            $order->update(['total' => round($total, 2)]);
+            $order->update(['total' => $total]);
 
             return $order;
         });

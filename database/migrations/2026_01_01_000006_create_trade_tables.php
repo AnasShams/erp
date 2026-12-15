@@ -9,22 +9,31 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('sales_orders', function (Blueprint $table) {
-            $table->id();
-            $table->string('number')->unique();
-            $table->foreignId('partner_id')->constrained();
-            $table->foreignId('warehouse_id')->constrained();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('company_id')->constrained();
+            $table->unique(['company_id', 'id']);
+            $table->string('number');
+            $table->unique(['company_id', 'number']);
+            $table->ulid('partner_id');
+            $table->foreign(['company_id', 'partner_id'])->references(['company_id', 'id'])->on('partners');
+            $table->ulid('warehouse_id');
+            $table->foreign(['company_id', 'warehouse_id'])->references(['company_id', 'id'])->on('warehouses');
             $table->date('order_date');
             $table->string('status')->default('draft'); // draft | confirmed | delivered | invoiced | cancelled
             $table->text('notes')->nullable();
             $table->decimal('total', 14, 2)->default(0);
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->ulid('user_id')->nullable(); // no FK: users are platform data
             $table->timestamps();
         });
 
         Schema::create('sales_order_lines', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('sales_order_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('product_id')->constrained();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('company_id')->constrained();
+            $table->unique(['company_id', 'id']);
+            $table->ulid('sales_order_id');
+            $table->foreign(['company_id', 'sales_order_id'])->references(['company_id', 'id'])->on('sales_orders')->cascadeOnDelete();
+            $table->ulid('product_id');
+            $table->foreign(['company_id', 'product_id'])->references(['company_id', 'id'])->on('products');
             $table->decimal('quantity', 14, 3);
             $table->decimal('unit_price', 14, 2);
             $table->decimal('unit_cost', 14, 2)->default(0); // frozen at delivery, used for COGS
@@ -33,22 +42,31 @@ return new class extends Migration
         });
 
         Schema::create('purchase_orders', function (Blueprint $table) {
-            $table->id();
-            $table->string('number')->unique();
-            $table->foreignId('partner_id')->constrained();
-            $table->foreignId('warehouse_id')->constrained();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('company_id')->constrained();
+            $table->unique(['company_id', 'id']);
+            $table->string('number');
+            $table->unique(['company_id', 'number']);
+            $table->ulid('partner_id');
+            $table->foreign(['company_id', 'partner_id'])->references(['company_id', 'id'])->on('partners');
+            $table->ulid('warehouse_id');
+            $table->foreign(['company_id', 'warehouse_id'])->references(['company_id', 'id'])->on('warehouses');
             $table->date('order_date');
             $table->string('status')->default('draft'); // draft | confirmed | received | billed | cancelled
             $table->text('notes')->nullable();
             $table->decimal('total', 14, 2)->default(0);
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->ulid('user_id')->nullable(); // no FK: users are platform data
             $table->timestamps();
         });
 
         Schema::create('purchase_order_lines', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('purchase_order_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('product_id')->constrained();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('company_id')->constrained();
+            $table->unique(['company_id', 'id']);
+            $table->ulid('purchase_order_id');
+            $table->foreign(['company_id', 'purchase_order_id'])->references(['company_id', 'id'])->on('purchase_orders')->cascadeOnDelete();
+            $table->ulid('product_id');
+            $table->foreign(['company_id', 'product_id'])->references(['company_id', 'id'])->on('products');
             $table->decimal('quantity', 14, 3);
             $table->decimal('unit_cost', 14, 2);
             $table->decimal('line_total', 14, 2);
@@ -57,12 +75,18 @@ return new class extends Migration
 
         // Customer invoices and vendor bills share one table, split by "type".
         Schema::create('invoices', function (Blueprint $table) {
-            $table->id();
-            $table->string('number')->unique();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('company_id')->constrained();
+            $table->unique(['company_id', 'id']);
+            $table->string('number');
+            $table->unique(['company_id', 'number']);
             $table->string('type');                       // customer | vendor
-            $table->foreignId('partner_id')->constrained();
-            $table->foreignId('sales_order_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('purchase_order_id')->nullable()->constrained()->nullOnDelete();
+            $table->ulid('partner_id');
+            $table->foreign(['company_id', 'partner_id'])->references(['company_id', 'id'])->on('partners');
+            $table->ulid('sales_order_id')->nullable();
+            $table->foreign(['company_id', 'sales_order_id'])->references(['company_id', 'id'])->on('sales_orders');
+            $table->ulid('purchase_order_id')->nullable();
+            $table->foreign(['company_id', 'purchase_order_id'])->references(['company_id', 'id'])->on('purchase_orders');
             $table->date('invoice_date');
             $table->date('due_date')->nullable();
             $table->decimal('total', 14, 2);
@@ -72,8 +96,11 @@ return new class extends Migration
         });
 
         Schema::create('payments', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('invoice_id')->constrained()->cascadeOnDelete();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('company_id')->constrained();
+            $table->unique(['company_id', 'id']);
+            $table->ulid('invoice_id');
+            $table->foreign(['company_id', 'invoice_id'])->references(['company_id', 'id'])->on('invoices')->cascadeOnDelete();
             $table->date('payment_date');
             $table->decimal('amount', 14, 2);
             $table->string('method');                     // cash | bank

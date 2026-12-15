@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 
 class Invoice extends Model
 {
-    use Auditable;
+    use Auditable, BelongsToCompany;
 
     protected $fillable = [
         'number', 'type', 'partner_id', 'sales_order_id', 'purchase_order_id',
@@ -41,14 +43,14 @@ class Invoice extends Model
         return $this->hasMany(Payment::class);
     }
 
-    public function getBalanceAttribute(): float
+    public function getBalanceAttribute(): string
     {
-        return round((float) $this->total - (float) $this->paid, 2);
+        return Money::sub($this->total, $this->paid);
     }
 
     /** "posted" with some money received shows as "partial". */
     public function getDisplayStatusAttribute(): string
     {
-        return $this->status === 'posted' && (float) $this->paid > 0 ? 'partial' : $this->status;
+        return $this->status === 'posted' && Money::cmp($this->paid, 0) > 0 ? 'partial' : $this->status;
     }
 }

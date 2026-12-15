@@ -16,7 +16,7 @@ $allViews = [
 
 return [
     // Which chart-of-accounts code each posting role uses. Change a code here, not in the services.
-    // shortcut: global config, move to a per-company settings table when multi-tenancy lands.
+    // These are the defaults; a company overrides them in companies.settings['accounts'].
     'accounts' => [
         'cash'            => '1000',
         'bank'            => '1010',
@@ -65,7 +65,7 @@ return [
         'accounting.view'         => 'View accounts, journal, trial balance',
         'journal.create'          => 'Post manual journal entries',
         'journal.reverse'         => 'Reverse manual journal entries',
-        'user.manage'             => 'Manage users, see roles',
+        'user.manage'             => 'Manage companies and users, see roles',
         'audit.view'              => 'View the audit log',
     ],
 

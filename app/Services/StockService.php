@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  */
 class StockService
 {
-    public function onHand(int $productId, ?int $warehouseId = null): float
+    public function onHand(string $productId, ?string $warehouseId = null): float
     {
         return (float) StockMove::where('product_id', $productId)
             ->when($warehouseId, fn ($q) => $q->where('warehouse_id', $warehouseId))
@@ -27,11 +27,11 @@ class StockService
      */
     public function move(
         Product $product,
-        int $warehouseId,
+        string $warehouseId,
         float $quantity,
         string $type,
         ?Model $reference = null,
-        ?float $unitCost = null,
+        string|float|null $unitCost = null,
         ?string $note = null,
     ): StockMove {
         return DB::transaction(function () use ($product, $warehouseId, $quantity, $type, $reference, $unitCost, $note) {
@@ -54,7 +54,7 @@ class StockService
                 'product_id'     => $locked->id,
                 'warehouse_id'   => $warehouseId,
                 'quantity'       => $quantity,
-                'unit_cost'      => $unitCost ?? (float) $locked->cost_price,
+                'unit_cost'      => $unitCost ?? $locked->cost_price,
                 'type'           => $type,
                 'reference_type' => $reference?->getMorphClass(),
                 'reference_id'   => $reference?->getKey(),

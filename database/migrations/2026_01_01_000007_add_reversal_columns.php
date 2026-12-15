@@ -14,7 +14,7 @@ return new class extends Migration
 
         // A reversal is a normal journal entry that points back at the entry it cancels.
         Schema::table('journal_entries', function (Blueprint $table) {
-            $table->unsignedBigInteger('reversal_of_id')->nullable()->index();
+            $table->ulid('reversal_of_id')->nullable()->index();
         });
     }
 

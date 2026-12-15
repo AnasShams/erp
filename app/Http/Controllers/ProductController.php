@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Support\Tenant;
 use Illuminate\Http\Request;
 
 class ProductController extends Controller
@@ -61,7 +62,7 @@ class ProductController extends Controller
     private function validated(Request $request, ?Product $product = null): array
     {
         $data = $request->validate([
-            'sku'           => 'required|string|max:50|unique:products,sku' . ($product ? ",{$product->id}" : ''),
+            'sku'           => ['required', 'string', 'max:50', Tenant::unique('products', 'sku')->ignore($product?->id)],
             'name'          => 'required|string|max:255',
             'unit'          => 'required|string|max:20',
             'sale_price'    => 'required|numeric|min:0',
@@ -70,7 +71,12 @@ class ProductController extends Controller
             'cost_price'    => 'nullable|numeric|min:0',
         ]);
         $data['is_active'] = $request->boolean('is_active');
-        $data['cost_price'] = $data['cost_price'] ?? ($product?->cost_price ?? 0);
+        // The average cost is maintained by purchasing; an edit never overwrites it.
+        if ($product) {
+            unset($data['cost_price']);
+        } else {
+            $data['cost_price'] ??= 0;
+        }
 
         return $data;
     }

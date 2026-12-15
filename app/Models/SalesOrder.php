@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 
 class SalesOrder extends Model
 {
-    use Auditable;
+    use Auditable, BelongsToCompany;
 
     protected $fillable = ['number', 'partner_id', 'warehouse_id', 'order_date', 'status', 'notes', 'total', 'user_id'];
 

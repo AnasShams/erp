@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
+use App\Support\Money;
+use App\Support\Tenant;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -37,17 +39,17 @@ class PurchaseService
 
             foreach ($order->lines()->get() as $line) {
                 $product = Product::whereKey($line->product_id)->lockForUpdate()->firstOrFail();
-                $qty     = (float) $line->quantity;
-                $cost    = (float) $line->unit_cost;
+                $qty     = Money::s($line->quantity);
+                $cost    = Money::s($line->unit_cost);
 
-                // Weighted average cost: (old value + new value) / total quantity.
-                $onHand  = $this->stock->onHand($product->id);
-                $newCost = $onHand > 0
-                    ? (($onHand * (float) $product->cost_price) + ($qty * $cost)) / ($onHand + $qty)
-                    : $cost;
+                // Weighted average cost: (old value + new value) / total quantity, kept to 4 places.
+                $onHand  = Money::s($this->stock->onHand($product->id));
+                $newCost = bccomp($onHand, '0', 3) > 0
+                    ? Money::div(bcadd(bcmul($onHand, $product->cost_price, 8), bcmul($qty, $cost, 8), 8), bcadd($onHand, $qty, 3))
+                    : Money::round($cost, 4);
 
-                $this->stock->move($product, $order->warehouse_id, $qty, 'receipt', $order, $cost, "Receipt {$order->number}");
-                $product->update(['cost_price' => round($newCost, 2)]);
+                $this->stock->move($product, $order->warehouse_id, (float) $qty, 'receipt', $order, $cost, "Receipt {$order->number}");
+                $product->update(['cost_price' => $newCost]);
             }
 
             $order->update(['status' => 'received']);
@@ -66,17 +68,17 @@ class PurchaseService
 
             foreach ($order->lines()->get() as $line) {
                 $product = Product::whereKey($line->product_id)->lockForUpdate()->firstOrFail();
-                $qty     = (float) $line->quantity;
-                $cost    = (float) $line->unit_cost;
-                $onHand  = $this->stock->onHand($product->id);
+                $qty     = Money::s($line->quantity);
+                $cost    = Money::s($line->unit_cost);
+                $onHand  = Money::s($this->stock->onHand($product->id));
 
                 // Throws "Not enough stock" if the goods are no longer here.
-                $this->stock->move($product, $order->warehouse_id, -$qty, 'receipt_return', $order, $cost, "Receipt reversed {$order->number}");
+                $this->stock->move($product, $order->warehouse_id, -(float) $qty, 'receipt_return', $order, $cost, "Receipt reversed {$order->number}");
 
-                $remaining = $onHand - $qty;
-                if ($remaining > 0) {
-                    $oldCost = (($onHand * (float) $product->cost_price) - ($qty * $cost)) / $remaining;
-                    $product->update(['cost_price' => round(max($oldCost, 0), 2)]);
+                $remaining = bcsub($onHand, $qty, 3);
+                if (bccomp($remaining, '0', 3) > 0) {
+                    $oldCost = Money::div(bcsub(bcmul($onHand, $product->cost_price, 8), bcmul($qty, $cost, 8), 8), $remaining);
+                    $product->update(['cost_price' => max('0', $oldCost)]);
                 }
             }
 
@@ -102,8 +104,8 @@ class PurchaseService
             ]);
 
             $this->accounting->post("Vendor bill {$bill->number} ({$order->number})", [
-                ['account' => config('erp.accounts.inventory'), 'debit' => (float) $order->total],
-                ['account' => config('erp.accounts.payable'), 'credit' => (float) $order->total],
+                ['account' => Tenant::account('inventory'), 'debit' => $order->total],
+                ['account' => Tenant::account('payable'), 'credit' => $order->total],
             ], $bill);
 
             $order->update(['status' => 'billed']);

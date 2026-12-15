@@ -13,6 +13,6 @@
         <label><input type="checkbox" name="remember" value="1"> Remember me</label>
         <p><button class="btn" type="submit">Sign in</button></p>
     </form>
-    <p class="muted">Demo logins (password: <code>password</code>): admin@erp.test, sales@erp.test, purchasing@erp.test, warehouse@erp.test, accountant@erp.test</p>
+    <p class="muted"><a href="{{ route('password.request') }}">Forgot your password?</a></p>
 </div>
 @endsection
