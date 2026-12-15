@@ -27,10 +27,12 @@ class FirmClientController extends Controller
         $grants = AccessGrant::where('firm_org_id', $firm)->whereNull('revoked_at')
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->whereHas('client', fn ($q) => $q->where('status', 'active')->when($request->q, fn ($w, $t) => $w->where('name', 'like', '%'.$t.'%')))
-            ->with('client')->get()->sortBy('client.name');
+            ->with('client')->get()->filter(fn ($g) => $g->allows($request->user()))->sortBy('client.name');
 
         return view('firm.clients', [
             'grants'   => $grants,
+            'allGrants' => $request->user()->can('user.manage') ? AccessGrant::where('firm_org_id', $firm)->whereNull('revoked_at')->with('client')->get()->sortBy('client.name') : collect(),
+            'staff'    => \App\Models\User::whereHas('memberships', fn ($q) => $q->where('organization_id', $firm)->where('status', 'active'))->orderBy('name')->get(),
             'requests' => AccessRequest::where('firm_org_id', $firm)->where('status', 'pending')->with('client')->latest()->get(),
             'used'     => Entitlements::used($firm, 'firm.max_clients'),
             'limit'    => Entitlements::limit($firm, 'firm.max_clients'),
@@ -63,13 +65,23 @@ class FirmClientController extends Controller
     public function open(Request $request, AccessGrant $grant)
     {
         $firm = $this->firmId($request);
-        abort_unless($grant->firm_org_id === $firm && $grant->isUsable(), 404);
+        abort_unless($grant->firm_org_id === $firm && $grant->isUsable() && $grant->allows($request->user()), 404);
 
         $request->session()->put('grant_id', $grant->id);
         $request->session()->forget('company_id');
         AccessGrant::log($grant, $request->user()->id, null, 'opened');
 
         return redirect()->route('dashboard');
+    }
+
+    /** Which of the firm's people may open this client. Leaving all unticked means everyone with the right. */
+    public function staff(Request $request, AccessGrant $grant)
+    {
+        abort_unless($grant->firm_org_id === $this->firmId($request), 404);
+        $data = $request->validate(['users' => 'nullable|array', 'users.*' => ['string', \Illuminate\Validation\Rule::exists('memberships', 'user_id')->where('organization_id', $grant->firm_org_id)]]);
+        $grant->update(['assigned_user_ids' => array_values($data['users'] ?? []) ?: null]);
+
+        return back()->with('success', 'Saved.');
     }
 
     public function leave(Request $request)

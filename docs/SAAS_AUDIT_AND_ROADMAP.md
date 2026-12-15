@@ -343,3 +343,8 @@ No browser run, no load test, no production environment (none exists), no review
 - Existing roles are re-synced by the migration, which also gives owners the Phase 6 `client.access` permission if it was missing.
 - shortcut: one bank account per company (the "bank" account role); CSV only; no statement balances or opening balance check; no split or combined matches (one deposit for several customer payments); a closed period does not stop stock movements or status changes on documents, only postings.
 - Left for later: matching one statement line to several postings, creating the posting from a statement line (bank fees, interest), statement balance check, per-period (month) reports, year-end closing into retained earnings, locking by role.
+
+**Loose ends closed:**
+- A firm can name which of its own people may open each client (Clients page, `user.manage`); nobody named means everyone with the right. Checked on the list, on opening, and on every click inside, so removing someone ends their session in that client at once. Migration adds `access_grants.assigned_user_ids`.
+- First backup run against the local `erp_saas` with a separate `erp_backup` role (BYPASSRLS, read-only); the restore check passed. Its credentials are in the local `.env` only. Backups are still on this machine.
+- Testing guide: Parts 3 to 5 replayed by script, figures confirmed after the money and VAT changes; gaps that are fixed were removed; Part 13 added for VAT, credit notes, reports, closing and bank (not yet walked by a person).

@@ -181,6 +181,7 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     Route::post('access/code', [ClientAccessController::class, 'rotateCode'])->name('access.code')->middleware('can:user.manage');
     Route::get('clients', [FirmClientController::class, 'index'])->name('clients.index')->middleware('can:client.access');
     Route::post('clients/request', [FirmClientController::class, 'request'])->name('clients.request')->middleware(['can:user.manage', 'throttle:10,1']);
+    Route::put('clients/{grant}/staff', [FirmClientController::class, 'staff'])->name('clients.staff')->middleware('can:user.manage');
     Route::post('clients/leave', [FirmClientController::class, 'leave'])->name('clients.leave');
     Route::post('clients/{grant}/open', [FirmClientController::class, 'open'])->name('clients.open')->middleware('can:client.access');
     Route::get('invitations', [InvitationController::class, 'index'])->name('invitations.index')->middleware('can:user.manage');

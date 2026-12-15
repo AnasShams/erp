@@ -210,4 +210,35 @@ class AccountingFirmTest extends TestCase
         $this->assertNotNull($first->fresh()->revoked_at);
         $this->assertSame(1, AccessGrant::whereNull('revoked_at')->count());
     }
+
+    public function test_a_firm_can_limit_a_client_to_named_people_and_it_applies_on_the_next_click(): void
+    {
+        $grant = $this->connect();
+        $colleague = $this->person($this->firm, 'accountant', 'colleague@firm.test');
+
+        $this->flushSession();
+        $this->actingAs($colleague)->get('/clients')->assertOk()->assertSee($this->client->name);       // nobody named: everyone with the right
+
+        $this->actingAs($this->firmOwner)->put("/clients/{$grant->id}/staff", ['users' => [$this->firmOwner->id]])->assertSessionHasNoErrors();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($colleague)->get('/clients')->assertOk()->assertDontSee($this->client->name);
+        $this->post("/clients/{$grant->id}/open")->assertNotFound();
+
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+        $this->actingAs($this->firmOwner)->post("/clients/{$grant->id}/open")->assertRedirect(route('dashboard'));
+        $grant->update(['assigned_user_ids' => [$colleague->id]]);                                     // owner removed while working
+        $this->get('/accounting/journal')->assertRedirect(route('clients.index'));
+    }
+
+    public function test_only_the_firms_own_people_can_be_named_and_only_by_those_who_manage_users(): void
+    {
+        $grant = $this->connect();
+        $clientPerson = $this->clientAdmin;
+        $this->actingAs($this->firmOwner)->put("/clients/{$grant->id}/staff", ['users' => [$clientPerson->id]])->assertSessionHasErrors('users.0');
+
+        $junior = $this->person($this->firm, 'sales', 'junior2@firm.test');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($junior)->put("/clients/{$grant->id}/staff", ['users' => []])->assertForbidden();
+    }
 }

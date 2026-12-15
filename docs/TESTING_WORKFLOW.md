@@ -1,7 +1,7 @@
 # Try-out guide: the whole app
 
 Follow the parts in order, because later steps and numbers depend on earlier ones.
-Write OK, or what felt wrong, in the Result column. The numbers assume freshly loaded demo data.
+Write OK, or what felt wrong, in the Result column. The numbers assume freshly loaded demo data. Parts 3 to 5 were re-checked by script after the VAT and money changes (cash 7,000.00, bank 25,345.00, inventory 14,900.00, profit 1,695.00); Part 13 is new and has not been walked by a person yet.
 
 ## Start
 
@@ -161,6 +161,26 @@ Check the sidebar before entering anything.
 |---|---|---|---|---|
 | 67 | accountant | Enter a wrong password six times quickly | "Too many attempts" with a countdown | |
 
+## Part 13: VAT, credit notes, reports, closing, bank (added after the first version of this guide)
+
+Start from a fresh reset, then do Parts 1 to 4 first so there is data. Sign in as admin for the first three steps, as accountant after.
+
+| # | Sign in as | Do | Expect | Result |
+|---|---|---|---|---|
+| 68 | admin | Companies > VAT: rate 15, number 300000000000003 > Save VAT. Then try number 12345 | saved; the second is refused (15 digits, starts and ends with 3) | |
+| 69 | admin | Products > New: SKU SVC-1, "Training", VAT: Zero-rated. Another: SKU EXM-1, "Insurance", VAT: Exempt | created | |
+| 70 | sales | New sale to Acme: 2 x Keyboard at 79 and 1 x Training at 100 > Confirm. (Add stock for Training first as warehouse if delivery is refused) > Deliver > Create invoice | VAT 23.70 on the keyboards only: total 281.70 | |
+| 71 | accountant | Open that invoice > Print / PDF | amount before VAT 258.00, "of which zero-rated 100.00", VAT 15%, a QR code at the bottom | |
+| 72 | accountant | Same invoice > Credit note: amount 79, reason "Returned" | credit total 86.26 (79 plus 7.26, its share of the invoice's VAT in proportion to the whole 258.00); balance falls by that | |
+| 73 | accountant | Try a credit note larger than the balance | refused with the open balance | |
+| 74 | accountant | Accounting > VAT report for this month | sales by treatment, VAT to pay after the credit note | |
+| 75 | accountant | Profit and loss, Balance sheet, Receivables ageing | figures agree with the trial balance; the balance sheet shows no "Out of balance" | |
+| 76 | accountant | Accounting > Close periods: close through yesterday | saved; history row appears | |
+| 77 | accountant | Journal > New entry dated before the closing date | refused: books closed through that date | |
+| 78 | accountant | Close periods: leave the date empty > Save | reopened; the same entry is now accepted | |
+| 79 | accountant | Bank reconciliation: import a CSV with lines "2026-01-01,Test,100.00" and a bad line | the bad file imports nothing; fix it and import; then Auto-match | |
+| 80 | admin | Accountant access: copy the connection code; Support access: open for 1 hour | page shows both; closing the window works | |
+
 ## What is missing
 
 Known gaps, so you do not spend time looking for them. Add a priority (must / later / no) from your testing.
@@ -194,15 +214,10 @@ Multi-currency, quotations, leads / CRM, price lists, RFQs, three-way match, doc
 
 | Issue | Priority |
 |---|---|
-| Editing a product can overwrite its average cost, so stock value stops matching the ledger | |
-| Average cost is rounded to 2 decimals, so stock value drifts from the ledger (0.50 after Part 4) | |
 | Received goods reach the ledger only when billed, so stock and ledger differ in between | |
-| Money is calculated with floating point in PHP (stored exactly) | |
 | Journal "Source" and the audit log show internal IDs, not document numbers | |
-| The audit log keeps new values only, not what they were before; payments and journal entries are not in it | |
-| A role is per user, the same in every company they open | |
+| Quantities (not money) are still calculated as floating point | |
 | A user removed from every company sees an error page with no sign-out button | |
-| One login cannot serve two organisations (outside accountants) | |
 | No search on orders or invoices; product and partner dropdowns list everything | |
 
 ## Your notes

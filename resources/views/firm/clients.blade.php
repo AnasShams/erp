@@ -20,6 +20,19 @@
     </tbody>
 </table></div>
 
+@can('user.manage')
+@if ($allGrants->isNotEmpty())
+<h2>Who may open each client</h2>
+@foreach ($allGrants as $g)
+<form class="card form" method="POST" action="{{ route('clients.staff', $g) }}">@csrf @method('PUT')
+    <fieldset><legend>{{ $g->client->name }}</legend>
+        @foreach ($staff as $u)<label><input type="checkbox" name="users[]" value="{{ $u->id }}" @checked(in_array($u->id, $g->assigned_user_ids ?? []))> {{ $u->name }}</label>@endforeach
+        <p class="muted">Nobody ticked means everyone in the firm with the right to open clients.</p></fieldset>
+    <p class="actions"><button class="btn sm" type="submit">Save</button></p>
+</form>
+@endforeach
+@endif
+@endcan
 @if ($requests->isNotEmpty())
 <h2>Waiting for approval</h2>
 <div class="card"><ul>@foreach ($requests as $r)<li>{{ $r->client->name }} (asked {{ $r->created_at->format('Y-m-d') }})</li>@endforeach</ul></div>

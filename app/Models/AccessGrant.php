@@ -11,9 +11,9 @@ class AccessGrant extends Model
 {
     use HasUlids;
 
-    protected $fillable = ['client_org_id', 'firm_org_id', 'templates', 'permissions', 'company_ids', 'read_only', 'expires_at', 'created_by'];
+    protected $fillable = ['client_org_id', 'firm_org_id', 'templates', 'permissions', 'company_ids', 'read_only', 'expires_at', 'created_by', 'assigned_user_ids'];
 
-    protected $casts = ['templates' => 'array', 'permissions' => 'array', 'company_ids' => 'array', 'read_only' => 'boolean', 'expires_at' => 'datetime', 'revoked_at' => 'datetime'];
+    protected $casts = ['templates' => 'array', 'assigned_user_ids' => 'array', 'permissions' => 'array', 'company_ids' => 'array', 'read_only' => 'boolean', 'expires_at' => 'datetime', 'revoked_at' => 'datetime'];
 
     public function client()
     {
@@ -40,6 +40,12 @@ class AccessGrant extends Model
             $this->expires_at && $this->expires_at->isPast() => 'expired',
             default => 'active',
         };
+    }
+
+    /** Whether this firm person may open the client: everyone with the right if none are named, else only those named. */
+    public function allows(User $user): bool
+    {
+        return empty($this->assigned_user_ids) || in_array($user->id, $this->assigned_user_ids, true);
     }
 
     /** The grant's permissions, minus anything an outsider may never hold, minus every change if read-only. */

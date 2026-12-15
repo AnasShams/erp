@@ -102,6 +102,6 @@ class SetCompany
         }
         $firmRole = $user->memberships()->where('status', 'active')->where('organization_id', $grant->firm_org_id)->with('role')->first()?->role;
 
-        return $firmRole && in_array('client.access', $firmRole->permissionList(), true) ? $grant : null;
+        return $firmRole && in_array('client.access', $firmRole->permissionList(), true) && $grant->allows($user) ? $grant : null;
     }
 }
