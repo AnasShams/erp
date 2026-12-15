@@ -37,6 +37,9 @@ class MembershipTest extends TestCase
     public function test_existing_users_get_a_membership_with_their_old_role(): void
     {
         foreach (array_keys(config('erp.roles')) as $role) {
+            if ($role === 'owner') {
+                continue; // nobody is seeded as owner
+            }
             $m = $this->user($role)->memberships()->with('role')->firstOrFail();
             $this->assertSame($role, $m->role->key);
             $this->assertEqualsCanonicalizing(config("erp.permissions.{$role}"), $m->role->permissionList());

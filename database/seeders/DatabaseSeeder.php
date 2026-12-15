@@ -24,8 +24,9 @@ class DatabaseSeeder extends Seeder
 
         // Users: one per role. Password for all of them is "password".
         foreach (['admin' => 'Admin', 'sales' => 'Sam Sales', 'purchasing' => 'Paula Purchasing', 'warehouse' => 'Wally Warehouse', 'accountant' => 'Alex Accountant'] as $role => $name) {
-            User::create(['organization_id' => $organization->id, 'name' => $name, 'email' => "{$role}@erp.test", 'password' => 'password', 'role' => $role])
-                ->companies()->attach($company->id);
+            $user = User::create(['organization_id' => $organization->id, 'name' => $name, 'email' => "{$role}@erp.test", 'password' => 'password', 'role' => $role]);
+            $user->forceFill(['email_verified_at' => now()])->save();
+            $user->companies()->attach($company->id);
         }
 
         Warehouse::create(['code' => 'SEC', 'name' => 'Secondary Warehouse']);

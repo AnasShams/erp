@@ -17,6 +17,11 @@ class Membership extends Model
         return $this->belongsTo(Organization::class);
     }
 
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function role()
     {
         return $this->belongsTo(Role::class);

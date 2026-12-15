@@ -274,3 +274,9 @@ No browser run, no load test, no production environment (none exists), no review
 - The migration itself backfills one membership per existing user; `php artisan erp:backfill-memberships [--dry-run]` repeats it safely.
 - With the flag on: organisation chooser when a user has several, per-organisation role, per-company role override. Users and companies admin screens work on the organisation being worked in.
 - Known limits: an admin cannot yet add an existing account from another organisation (needs the Phase 2 invitation); roles cannot be created or edited in the UI; `users.organization_id` and `users.role` are still written (contract step comes after the flag has been on in production).
+
+**Phase 2** built:
+- `/register` creates organisation + first company + owner (new `owner` role = admin rights plus every working role; not assignable from the user form). The same answer is shown for a taken email (that address gets a password-reset link instead), so the form does not reveal who has an account.
+- Email verification (`MustVerifyEmail`, signed link, works signed out); unverified users are held at `/email/verify`. The migration marks every existing account verified, and accounts an admin creates by hand are verified too.
+- Invitations (`/invitations`): 7-day single-use link, only the SHA-256 hash stored, resend (issues a new link, old one dies), revoke, one open invitation per address. A new person sets name and password; an existing account must be signed in as the invited address and gets a membership in the new organisation without touching its home organisation.
+- Skipped on purpose: the multi-step onboarding wizard (signup collects organisation and company name; company details come later), trials (Phase 4), disposable-email blocking, domain verification.

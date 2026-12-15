@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Users')
 @section('content')
-<div class="bar"><h1>Users</h1><a class="btn" href="{{ route('users.create') }}">New user</a></div>
+<div class="bar"><h1>Users</h1><span><a class="btn" href="{{ route('invitations.index') }}">Invite by email</a> <a class="btn ghost" href="{{ route('users.create') }}">New user</a></span></div>
 <div class="card scroll"><table>
     <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th></th></tr></thead>
     <tbody>

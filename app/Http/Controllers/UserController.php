@@ -25,13 +25,14 @@ class UserController extends Controller
         $data = $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email',
-            'role'     => ['required', Rule::in(array_keys(config('erp.roles')))],
+            'role'     => ['required', Rule::in($this->assignableRoles())],
             'password' => 'required|string|min:8',
         ]);
         $data['is_active'] = $request->boolean('is_active');
 
         // Same organisation as the admin, with access to the company being worked in.
         $user = User::create($data + ['organization_id' => auth()->user()->currentOrganizationId()]);
+        $user->forceFill(['email_verified_at' => now()])->save(); // the admin vouches for accounts they create
         $user->companies()->attach(Tenant::id());
 
         return redirect()->route('users.index')->with('success', 'User created.');
@@ -51,13 +52,17 @@ class UserController extends Controller
         $data = $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
-            'role'     => ['required', Rule::in(array_keys(config('erp.roles')))],
+            'role'     => [$user->role === 'owner' ? 'nullable' : 'required', Rule::in($this->assignableRoles())],
             'password' => 'nullable|string|min:8',
         ]);
         $data['is_active'] = $request->boolean('is_active');
 
         if (empty($data['password'])) {
             unset($data['password']);
+        }
+
+        if ($user->role === 'owner') {
+            $data['role'] = 'owner';
         }
 
         // An admin cannot lock themselves out by changing their own role or disabling themselves.
@@ -76,6 +81,12 @@ class UserController extends Controller
         $user->update($data);
 
         return redirect()->route('users.index')->with('success', 'User updated.');
+    }
+
+    /** The owner role is given at signup only; an admin can neither hand it out nor take it away. */
+    private function assignableRoles(): array
+    {
+        return array_values(array_diff(array_keys(config('erp.roles')), ['owner']));
     }
 
     private function ensureSameOrganization(User $user): void

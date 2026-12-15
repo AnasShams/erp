@@ -14,7 +14,7 @@ $allViews = [
     'purchase.view', 'invoice.view_customer', 'invoice.view_vendor', 'accounting.view',
 ];
 
-return [
+$config = [
     // Phase 1 switch: true = roles and organisations come from the memberships tables, false = the old users.role column.
     'use_memberships' => (bool) env('ERP_USE_MEMBERSHIPS', false),
 
@@ -95,3 +95,10 @@ return [
         ]),
     ],
 ];
+
+// The owner is whoever signed the organisation up: everything the admin and every working role can do.
+// Small businesses need one person who can both manage users and run transactions. Not assignable from the user form.
+$config['roles']['owner'] = 'Owner';
+$config['permissions']['owner'] = array_values(array_unique(array_merge(...array_values($config['permissions']))));
+
+return $config;

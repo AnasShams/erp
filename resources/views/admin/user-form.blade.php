@@ -10,9 +10,13 @@
     <label>Email</label><input type="email" name="email" value="{{ old('email', $user->email) }}" required>
     @error('email')<div class="err">{{ $message }}</div>@enderror
     <label>Role</label>
+    @if ($user->role === 'owner')
+        <div>Owner</div>
+    @else
     <select name="role">
-        @foreach (config('erp.roles') as $key => $label)<option value="{{ $key }}" @selected(old('role', $user->role) === $key)>{{ $label }}</option>@endforeach
+        @foreach (collect(config('erp.roles'))->except('owner') as $key => $label)<option value="{{ $key }}" @selected(old('role', $user->role) === $key)>{{ $label }}</option>@endforeach
     </select>
+    @endif
     <label>Password {{ $user->exists ? '(leave empty to keep the current one)' : '' }}</label>
     <input type="password" name="password" {{ $user->exists ? '' : 'required' }}>
     @error('password')<div class="err">{{ $message }}</div>@enderror

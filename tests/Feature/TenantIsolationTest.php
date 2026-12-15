@@ -45,6 +45,7 @@ class TenantIsolationTest extends TestCase
             'organization_id' => $org->id, 'name' => 'Outsider', 'email' => 'x@other.test',
             'password' => 'password', 'role' => 'admin', 'is_active' => true,
         ]);
+        $this->outsider->forceFill(['email_verified_at' => now()])->save();
         $this->outsider->companies()->attach($this->theirs->id);
     }
 
@@ -62,7 +63,7 @@ class TenantIsolationTest extends TestCase
 
     public function test_every_business_model_is_scoped_to_the_current_company(): void
     {
-        $platform = [User::class, Organization::class, Company::class, \App\Models\Role::class, \App\Models\Membership::class];
+        $platform = [User::class, Organization::class, Company::class, \App\Models\Role::class, \App\Models\Membership::class, \App\Models\Invitation::class];
 
         foreach (glob(app_path('Models/*.php')) as $file) {
             $class = 'App\\Models\\'.basename($file, '.php');
@@ -121,6 +122,7 @@ class TenantIsolationTest extends TestCase
             'organization_id' => $this->theirs->organization_id, 'name' => 'S', 'email' => 's@other.test',
             'password' => 'password', 'role' => 'sales', 'is_active' => true,
         ]);
+        $theirSales->forceFill(['email_verified_at' => now()])->save();
         $theirSales->companies()->attach($this->theirs->id);
 
         $this->actingAs($theirSales)->post('/sales', [
