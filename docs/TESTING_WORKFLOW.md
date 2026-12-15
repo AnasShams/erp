@@ -3,7 +3,7 @@
 Follow the parts in order, because later steps and numbers depend on earlier ones.
 Write OK, or what felt wrong, in the Result column. The numbers assume freshly loaded demo data. Parts 3 to 5 were re-checked by script after the VAT and money changes (cash 7,000.00, bank 25,345.00, inventory 14,900.00, profit 1,695.00); Part 13 is new and has not been walked by a person yet.
 
-This guide covers the business screens. For signup, invitations, roles, the platform portal, plans, accounting-firm access and support access, see `docs/SAAS_WALKTHROUGH.md`.
+This guide covers the business screens. For signup, invitations, roles, the platform portal, plans, accounting-firm access and support access, see `docs/SAAS_WALKTHROUGH.md`. To do all of this on the Render site instead of your own machine, read `docs/TRY_ON_RENDER.md` first.
 
 ## Start
 

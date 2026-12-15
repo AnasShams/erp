@@ -19,6 +19,9 @@ $config = [
     // Read here (not with env() in code) so it still works once the config is cached.
     'platform_owner' => ['email' => env('PLATFORM_OWNER_EMAIL'), 'password' => env('PLATFORM_OWNER_PASSWORD')],
 
+    // Password of the demo accounts the seeder creates. Set DEMO_PASSWORD to something strong anywhere the site is public.
+    'demo_password' => env('DEMO_PASSWORD', 'password'),
+
     'use_memberships' => (bool) env('ERP_USE_MEMBERSHIPS', false),
 
     // Which chart-of-accounts code each posting role uses. Change a code here, not in the services.

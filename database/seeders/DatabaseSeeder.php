@@ -23,9 +23,9 @@ class DatabaseSeeder extends Seeder
         // Stays selected afterwards, so tests can use the models straight away.
         Tenant::set($company);
 
-        // Users: one per role. Password for all of them is "password".
+        // Users: one per role. Password for all of them is "password" unless DEMO_PASSWORD is set (do that on any public site).
         foreach (['admin' => 'Admin', 'sales' => 'Sam Sales', 'purchasing' => 'Paula Purchasing', 'warehouse' => 'Wally Warehouse', 'accountant' => 'Alex Accountant'] as $role => $name) {
-            $user = User::create(['organization_id' => $organization->id, 'name' => $name, 'email' => "{$role}@erp.test", 'password' => 'password', 'role' => $role]);
+            $user = User::create(['organization_id' => $organization->id, 'name' => $name, 'email' => "{$role}@erp.test", 'password' => config('erp.demo_password'), 'role' => $role]);
             $user->forceFill(['email_verified_at' => now()])->save();
             $user->companies()->attach($company->id);
         }
