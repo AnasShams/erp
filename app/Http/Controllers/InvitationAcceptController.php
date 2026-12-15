@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Invitation;
 use App\Models\Membership;
 use App\Models\User;
+use App\Support\Entitlements;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,9 @@ class InvitationAcceptController extends Controller
             // Locked so two clicks on the same link cannot both succeed.
             $invitation = Invitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
             abort_unless($invitation->isUsable(), 404);
+
+            $isMember = $user && Membership::where('user_id', $user->id)->where('organization_id', $invitation->organization_id)->exists();
+            abort_if(! $isMember && ! Entitlements::hasRoom($invitation->organization_id, 'max_users'), 403, 'This organisation has reached its plan limit for people. Ask them to make room.');
 
             if (! $user) {
                 $user = User::create([

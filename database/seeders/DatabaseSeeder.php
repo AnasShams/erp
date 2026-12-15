@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $organization = Organization::create(['name' => 'Demo Organisation']);
+        $organization->subscription->update(['status' => 'active', 'ends_at' => null]); // demo data never expires
         $company = Company::provision($organization, 'Demo Company');
         // Stays selected afterwards, so tests can use the models straight away.
         Tenant::set($company);

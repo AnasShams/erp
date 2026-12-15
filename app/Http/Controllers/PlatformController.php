@@ -4,10 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Membership;
 use App\Models\Organization;
+use App\Models\Plan;
 use App\Models\PlatformAuditLog;
+use App\Models\Subscription;
+use App\Support\Entitlements;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 /** The owner's view of the whole product: who the customers are, and the switch to suspend one. Metadata only, never business records. */
 class PlatformController extends Controller
@@ -27,7 +31,12 @@ class PlatformController extends Controller
         $organization->load(['companies' => fn ($q) => $q->withCount('users')->orderBy('name')]);
         $members = Membership::where('organization_id', $organization->id)->with(['user', 'role'])->get()->sortBy('user.name');
 
-        return view('platform.organization', compact('organization', 'members'));
+        return view('platform.organization', [
+            'organization' => $organization, 'members' => $members, 'plans' => Plan::orderBy('sort')->get(),
+            'subscription' => $organization->subscription?->load('plan'),
+            'events' => DB::table('subscription_events')->where('organization_id', $organization->id)->latest('id')->limit(20)->get(),
+            'usage' => collect(['max_users', 'max_companies'])->mapWithKeys(fn ($k) => [config("erp.entitlements.{$k}.0") => Entitlements::used($organization->id, $k).' of '.(Entitlements::limit($organization->id, $k) ?? 'unlimited')]),
+        ]);
     }
 
     public function status(Request $request, Organization $organization)
@@ -42,6 +51,55 @@ class PlatformController extends Controller
             Auth::guard('platform')->user(), $organization, ['reason' => $data['reason'] ?? null]);
 
         return back()->with('success', "{$organization->name} is now {$data['status']}.");
+    }
+
+    /** Change plan, status or end date by hand (until a payment provider does it). Every change is written to the history. */
+    public function subscription(Request $request, Organization $organization)
+    {
+        $data = $request->validate([
+            'plan_id'       => 'required|exists:plans,id',
+            'status'        => 'required|in:trialing,active,cancelled',
+            'billing_cycle' => 'required|in:monthly,annual',
+            'ends_at'       => 'nullable|date',
+        ]);
+        $sub = $organization->subscription;
+        $before = $sub->only(['plan_id', 'status', 'billing_cycle', 'ends_at']);
+
+        $sub->fill($data + ['ends_at' => null]);
+        $sub->cancelled_at = $data['status'] === 'cancelled' ? ($sub->cancelled_at ?? now()) : null;
+        $sub->save();
+
+        $actor = Auth::guard('platform')->user();
+        Subscription::log($organization->id, 'subscription_changed', ['before' => $before, 'after' => $sub->only(['plan_id', 'status', 'billing_cycle', 'ends_at'])], $actor->id);
+        PlatformAuditLog::record('subscription_changed', $actor, $organization);
+
+        return back()->with('success', 'Subscription saved.');
+    }
+
+    public function plans()
+    {
+        return view('platform.plans', ['plans' => Plan::orderBy('sort')->get()]);
+    }
+
+    public function updatePlan(Request $request, Plan $plan)
+    {
+        $values = [];
+        foreach (config('erp.entitlements') as $key => [$label, $type]) {
+            $input = $request->input('e.'.str_replace('.', '_', $key));
+            if ($type === 'bool') {
+                $values[$key] = $input ? 'true' : 'false';
+            } else {
+                $request->validate(['e.'.str_replace('.', '_', $key) => ['required', 'regex:/^(unlimited|\d+)$/']]);
+                $values[$key] = $input;
+            }
+        }
+        foreach ($values as $key => $value) {
+            DB::table('plan_entitlements')->updateOrInsert(['plan_id' => $plan->id, 'key' => $key], ['value' => $value]);
+        }
+        Entitlements::flush();
+        PlatformAuditLog::record('plan_changed', Auth::guard('platform')->user(), $plan, $values);
+
+        return back()->with('success', "{$plan->name} saved. It applies to everyone on this plan from their next request.");
     }
 
     public function users(Request $request)

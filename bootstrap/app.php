@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
             'company' => \App\Http\Middleware\SetCompany::class,
+            'feature' => \App\Http\Middleware\RequireFeature::class,
             'platform' => \App\Http\Middleware\EnsurePlatformUser::class,
         ]);
         // The company must be known before {order}, {invoice}... are looked up from the URL.

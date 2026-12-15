@@ -14,15 +14,16 @@
             ['dashboard', 'Dashboard', 'dashboard', null],
             ['partners.index', 'Customers & suppliers', 'partners.*', 'partner.view'],
             ['products.index', 'Products', 'products.*', 'product.view'],
-            ['stock.index', 'Stock ledger', 'stock.*', 'stock.view'],
-            ['sales.index', 'Sales orders', 'sales.*', 'sales.view'],
-            ['purchases.index', 'Purchase orders', 'purchases.*', 'purchase.view'],
+            ['stock.index', 'Stock ledger', 'stock.*', 'stock.view', 'module.inventory'],
+            ['sales.index', 'Sales orders', 'sales.*', 'sales.view', 'module.sales'],
+            ['purchases.index', 'Purchase orders', 'purchases.*', 'purchase.view', 'module.purchases'],
             ['invoices.index', 'Invoices & bills', 'invoices.*', ['invoice.view_customer', 'invoice.view_vendor']],
-            ['accounting.accounts', 'Chart of accounts', 'accounting.accounts', 'accounting.view'],
-            ['accounting.journal', 'Journal', 'accounting.journal*', 'accounting.view'],
-            ['accounting.trial', 'Trial balance', 'accounting.trial', 'accounting.view'],
+            ['accounting.accounts', 'Chart of accounts', 'accounting.accounts', 'accounting.view', 'module.accounting'],
+            ['accounting.journal', 'Journal', 'accounting.journal*', 'accounting.view', 'module.accounting'],
+            ['accounting.trial', 'Trial balance', 'accounting.trial', 'accounting.view', 'module.accounting'],
             ['companies.index', 'Companies', 'companies.*', 'user.manage'],
             ['users.index', 'Users', 'users.*', 'user.manage'],
+            ['subscription.show', 'Plan & usage', 'subscription.*', 'user.manage'],
             ['roles.index', 'Roles & permissions', 'roles.*', 'user.manage'],
             ['audit.index', 'Audit log', 'audit.*', 'audit.view'],
         ];
@@ -47,7 +48,7 @@
                 @endif
             @endisset
             @foreach ($nav as $item)
-                @if (! $item[3] || auth()->user()->canAny((array) $item[3]))
+                @if ((! $item[3] || auth()->user()->canAny((array) $item[3])) && (! isset($item[4]) || \App\Support\Entitlements::can(auth()->user()->currentOrganizationId(), $item[4])))
                     <a href="{{ route($item[0]) }}" class="{{ request()->routeIs($item[2]) ? 'active' : '' }}">{{ $item[1] }}</a>
                 @endif
             @endforeach
@@ -57,6 +58,13 @@
             </div>
         </aside>
         <main class="main">
+            @isset($subscription)
+                @if (($subscriptionAccess ?? 'full') === 'readonly')
+                    <div class="flash error">The trial or subscription ended on {{ $subscription->ends_at->format('Y-m-d') }}. You can look but not change anything. Contact us to continue.</div>
+                @elseif ($subscription->status === 'trialing' && $subscription->ends_at)
+                    <div class="flash">Free trial: {{ max(0, (int) ceil(now()->floatDiffInDays($subscription->ends_at, false))) }} days left (ends {{ $subscription->ends_at->format('Y-m-d') }}).</div>
+                @endif
+            @endisset
             @include('partials.flash')
             @yield('content')
         </main>

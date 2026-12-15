@@ -13,6 +13,7 @@
     <aside class="sidebar">
         <div class="brand">Platform</div>
         <a href="{{ route('platform.organizations') }}" class="{{ request()->routeIs('platform.organization*') ? 'active' : '' }}">Organisations</a>
+        <a href="{{ route('platform.plans') }}" class="{{ request()->routeIs('platform.plans') ? 'active' : '' }}">Plans</a>
         <a href="{{ route('platform.users') }}" class="{{ request()->routeIs('platform.users') ? 'active' : '' }}">Users</a>
         <a href="{{ route('platform.audit') }}" class="{{ request()->routeIs('platform.audit') ? 'active' : '' }}">Audit log</a>
         <div class="who">{{ auth('platform')->user()->name }} ({{ auth('platform')->user()->role }})

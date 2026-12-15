@@ -101,6 +101,27 @@ $config = [
 
 // The owner is whoever signed the organisation up: everything the admin and every working role can do.
 // Small businesses need one person who can both manage users and run transactions. Not assignable from the user form.
+// What a plan can switch on or limit. Code asks for these keys only; which plan gets what is data (plan_entitlements).
+$config['entitlements'] = [
+    'module.sales'      => ['Sales orders and customer invoices', 'bool'],
+    'module.purchases'  => ['Purchase orders and vendor bills', 'bool'],
+    'module.inventory'  => ['Stock ledger and adjustments', 'bool'],
+    'module.accounting' => ['Chart of accounts, journal, trial balance', 'bool'],
+    'max_users'         => ['People in the organisation', 'limit'],
+    'max_companies'     => ['Companies', 'limit'],
+    'firm.max_clients'  => ['Managed client organisations (firms, Phase 6)', 'limit'],
+    'max_storage_mb'    => ['Storage in MB (no uploads exist yet)', 'limit'],
+];
+
+// Starting values, copied into the database once. Edit them in the platform portal afterwards, not here.
+$all = ['module.sales' => 'true', 'module.purchases' => 'true', 'module.inventory' => 'true', 'module.accounting' => 'true'];
+$config['plans'] = [
+    'starter'  => ['Starter',  1, ['module.sales' => 'true', 'module.purchases' => 'true', 'module.inventory' => 'true', 'module.accounting' => 'false', 'max_users' => '3', 'max_companies' => '1', 'firm.max_clients' => '0', 'max_storage_mb' => '500']],
+    'business' => ['Business', 2, $all + ['max_users' => '25', 'max_companies' => '5', 'firm.max_clients' => '0', 'max_storage_mb' => '5000']],
+    'firm'     => ['Firm',     3, $all + ['max_users' => '100', 'max_companies' => '50', 'firm.max_clients' => '100', 'max_storage_mb' => '20000']],
+];
+$config['trial'] = ['days' => 14, 'plan' => 'business', 'grace_days' => 7];
+
 $config['roles']['owner'] = 'Owner';
 $config['permissions']['owner'] = array_values(array_unique(array_merge(...array_values($config['permissions']))));
 

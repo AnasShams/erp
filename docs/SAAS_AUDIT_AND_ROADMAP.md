@@ -287,3 +287,11 @@ No browser run, no load test, no production environment (none exists), no review
 - Suspend / reactivate an organisation (reason required, audited). Suspended organisations are locked out on the next request, with and without memberships on, and hidden from the organisation chooser.
 - Platform staff cannot reach tenant screens and tenant users cannot reach `/platform`; the portal reads only organisation, company, user and membership data, never business records.
 - Left for later: a separate host/IP allow-list for `/platform`, managing platform accounts from the UI, disabling a tenant user from the portal, usage and plan limits (Phase 4), support-access grants and health/job monitoring (Phase 7), a database role that cannot read business tables for the portal.
+
+**Phase 4** built (no payment provider, as agreed):
+- Tables `plans`, `plan_entitlements`, `subscriptions`, `subscription_events`. Starter / Business / Firm are seeded from `config/erp.php` once; after that the platform portal (Plans) is the source and is never overwritten by a deploy.
+- `App\Support\Entitlements` is the only place that answers "may this organisation do X?" (`can`, `limit`, `used`, `hasRoom`). Routes use `feature:module.sales` etc., the menu hides locked modules, user/invitation/company creation checks limits (pending invitations count). Nothing else in the code names a plan.
+- Every new organisation gets a 14-day trial on Business. After `ends_at`: 7 days read-only (GET allowed, changes refused), then locked. Nothing is deleted. An organisation with no subscription row is locked, never free.
+- Organisation admins see Plan & usage; the platform owner edits plans, and an organisation's plan, status, billing cycle and end date by hand, each change written to the subscription history and the platform audit log.
+- Existing organisations were backfilled as active on Business with no end date.
+- Left for later: payment provider and invoices (`billing_invoices`), automatic renewal and dunning, per-organisation overrides, storage enforcement (no uploads exist), firm client counting (Phase 6), self-service upgrade.

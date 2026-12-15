@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Membership;
 use App\Models\User;
+use App\Support\Entitlements;
 use App\Support\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,6 +30,11 @@ class UserController extends Controller
             'password' => 'required|string|min:8',
         ]);
         $data['is_active'] = $request->boolean('is_active');
+
+        $orgId = auth()->user()->currentOrganizationId();
+        if (! Entitlements::hasRoom($orgId, 'max_users')) {
+            return back()->withInput()->withErrors(['email' => Entitlements::limitMessage($orgId, 'max_users')]);
+        }
 
         // Same organisation as the admin, with access to the company being worked in.
         $user = User::create($data + ['organization_id' => auth()->user()->currentOrganizationId()]);

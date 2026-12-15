@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Invitation;
 use App\Models\Membership;
 use App\Notifications\InvitationNotification;
+use App\Support\Entitlements;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
@@ -42,6 +43,12 @@ class InvitationController extends Controller
 
         if (Membership::where('organization_id', $org)->whereHas('user', fn ($q) => $q->where('email', $email))->exists()) {
             return back()->withInput()->withErrors(['email' => 'This person is already in your organisation.']);
+        }
+
+        // Pending invitations count too, so a plan cannot be overshot by inviting first and accepting later.
+        $pending = Invitation::where('organization_id', $org)->whereNull('accepted_at')->whereNull('revoked_at')->where('expires_at', '>', now())->where('email', '!=', $email)->count();
+        if (! Entitlements::hasRoom($org, 'max_users', 1 + $pending)) {
+            return back()->withInput()->withErrors(['email' => Entitlements::limitMessage($org, 'max_users')]);
         }
 
         // One open invitation per address: a new one replaces the old.

@@ -19,6 +19,32 @@
     </form>
     @endif
 </div>
+<h2>Subscription</h2>
+<div class="card">
+    @if ($subscription)
+    <p>@foreach ($usage as $label => $u){{ $label }}: <strong>{{ $u }}</strong>@if (! $loop->last) · @endif @endforeach</p>
+    @if (auth('platform')->user()->canManage())
+    <form method="POST" action="{{ route('platform.organization.subscription', $organization) }}">
+        @csrf
+        <div class="row">
+            <div><label>Plan</label><select name="plan_id">@foreach ($plans as $p)<option value="{{ $p->id }}" @selected($subscription->plan_id === $p->id)>{{ $p->name }}</option>@endforeach</select></div>
+            <div><label>Status</label><select name="status">@foreach (['trialing', 'active', 'cancelled'] as $s)<option @selected($subscription->status === $s)>{{ $s }}</option>@endforeach</select></div>
+            <div><label>Billing</label><select name="billing_cycle">@foreach (['monthly', 'annual'] as $c)<option @selected($subscription->billing_cycle === $c)>{{ $c }}</option>@endforeach</select></div>
+            <div><label>Ends (empty = never)</label><input type="date" name="ends_at" value="{{ $subscription->ends_at?->format('Y-m-d') }}"></div>
+        </div>
+        @error('ends_at')<div class="err">{{ $message }}</div>@enderror
+        <p><button class="btn" type="submit">Save subscription</button></p>
+    </form>
+    @else
+    <p>{{ $subscription->plan->name }}, {{ $subscription->status }}, ends {{ $subscription->ends_at?->format('Y-m-d') ?? 'never' }}.</p>
+    @endif
+    <details><summary>History</summary><table><tbody>
+        @foreach ($events as $e)<tr><td>{{ $e->created_at }}</td><td>{{ $e->type }}</td><td><pre class="diff">{{ $e->meta }}</pre></td></tr>@endforeach
+    </tbody></table></details>
+    @else
+    <p class="muted">No subscription. The organisation is locked.</p>
+    @endif
+</div>
 <h2>Companies</h2>
 <div class="card scroll"><table><thead><tr><th>Name</th><th>People with access</th></tr></thead><tbody>
     @foreach ($organization->companies as $c)<tr><td>{{ $c->name }}</td><td>{{ $c->users_count }}</td></tr>@endforeach

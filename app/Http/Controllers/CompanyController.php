@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Entitlements;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +29,12 @@ class CompanyController extends Controller
                 Rule::unique('companies', 'name')->where('organization_id', $request->user()->currentOrganizationId())],
         ]);
 
-        $company = Company::provision(Organization::findOrFail($request->user()->currentOrganizationId()), $data['name']);
+        $orgId = $request->user()->currentOrganizationId();
+        if (! Entitlements::hasRoom($orgId, 'max_companies')) {
+            return back()->withInput()->withErrors(['name' => Entitlements::limitMessage($orgId, 'max_companies')]);
+        }
+
+        $company = Company::provision(Organization::findOrFail($orgId), $data['name']);
         $company->users()->attach($request->user()->id);
 
         return back()->with('success', "Company {$company->name} created with a chart of accounts and a main warehouse.");
