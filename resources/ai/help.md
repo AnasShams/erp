@@ -1,11 +1,11 @@
 # How-to sheet (answer how-to questions from this sheet only)
-Square brackets like [sales.deliver] name the permission needed; the "Who may do what" table says which roles have it. If the person's role lacks it, say who can do it instead of giving them the steps as if they could.
+Square brackets like [sales.deliver] name the permission needed; the "Who may do what" table says which roles have it. NEVER show these codes to the user: say the role names instead (for example "the Warehouse role can do this"). If the person's role lacks it, say who can do it instead of giving them the steps as if they could.
 If a question is not covered here, say you are not sure and name the closest menu item. Never invent buttons or fields.
 
 ## Sales order (customer sale)
 1. Sales orders > New sales order [sales.create]. Choose Customer and Warehouse, set the Date, then in the table pick a Product, a Quantity and a Unit price (the product's price is filled in). "+ Add line" adds more products. Press "Save as draft". Number is SO-000001 and so on.
 2. Open the order and press "Confirm" [sales.confirm]. Only confirmed orders can be delivered.
-3. "Deliver goods" [sales.deliver]: stock leaves the warehouse and cost of goods sold is booked. It is refused with "Not enough stock" if the warehouse does not have the quantity.
+3. "Deliver goods" [sales.deliver]: the goods are taken out of the warehouse stock and the cost of goods sold is booked. It is refused with "Not enough stock" if the warehouse does not have the quantity.
 4. "Create invoice" [sales.invoice]: makes the customer invoice (INV-...), with VAT if the company has a VAT rate.
 5. Money: Invoices & bills > open the invoice > "Record payment" [invoice.pay] with Amount, Date, Method (Bank or Cash) and Reference. Part payments are fine; the amount cannot exceed the balance.
 Undo: "Reverse delivery" [sales.return] before invoicing; to undo an invoice, first "Reverse" its payments [payment.reverse], then "Void invoice" [invoice.void]. "Cancel order" [sales.cancel] for orders not yet delivered. "Delete" works on drafts only.
