@@ -1,4 +1,4 @@
-# Practice ERP: the complete walkthrough
+# ERP: the complete walkthrough
 
 One document, start to finish. Follow it in order and you will have used every feature the software has,
 checked that each one works, and ended up knowing the product well enough to demo it yourself.

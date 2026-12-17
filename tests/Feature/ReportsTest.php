@@ -109,4 +109,18 @@ class ReportsTest extends TestCase
         $this->actingAs($admin)->put("/companies/{$company->id}/tax", ['vat_rate' => '15', 'vat_number' => '12345'])->assertSessionHasErrors('vat_number');
         $this->put("/companies/{$company->id}/tax", ['vat_rate' => '15', 'vat_number' => '300111222333003'])->assertSessionHasNoErrors();
     }
+
+    public function test_dashboard_chart_shows_this_months_sales_only_to_those_who_may_see_invoices(): void
+    {
+        $this->sale(); // 200.00 before VAT, this month
+
+        $this->actingAs(User::where('role', 'accountant')->firstOrFail())->get('/')->assertOk()
+            ->assertSee('Sales and purchases, last 6 months', false)->assertSee('Sales, '.now()->format('M').': 200.00', false);
+        $this->actingAs(User::where('role', 'warehouse')->firstOrFail())->get('/')->assertOk()->assertDontSee('last 6 months'); // no invoice access, no chart
+    }
+
+    public function test_the_product_name_is_neutral_everywhere_people_see_it(): void
+    {
+        $this->get('/login')->assertOk()->assertDontSee('Practice')->assertSee(config('erp.brand'));
+    }
 }

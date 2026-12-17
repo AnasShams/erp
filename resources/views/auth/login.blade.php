@@ -2,7 +2,9 @@
 @section('title', 'Sign in')
 @section('content')
 <div class="login card">
-    <h1>Practice ERP</h1>
+    <div class="brand-mark"><span class="logo">{{ \Illuminate\Support\Str::substr(config('erp.brand'), 0, 1) }}</span></div>
+    <h1>{{ config('erp.brand') }}</h1>
+    <p class="tagline">Sales, purchasing, stock and accounting in one place.</p>
     <form method="POST" action="{{ route('login') }}">
         @csrf
         <label for="email">Email</label>

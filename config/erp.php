@@ -22,6 +22,9 @@ $config = [
     // Password of the demo accounts the seeder creates. Set DEMO_PASSWORD to something strong anywhere the site is public.
     'demo_password' => env('DEMO_PASSWORD', 'password'),
 
+    // The product name shown on every page, in emails and in authenticator apps.
+    'brand' => env('APP_BRAND', 'ERP'),
+
     'use_memberships' => (bool) env('ERP_USE_MEMBERSHIPS', false),
 
     // Which chart-of-accounts code each posting role uses. Change a code here, not in the services.

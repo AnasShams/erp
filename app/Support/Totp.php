@@ -12,7 +12,7 @@ class Totp
         return static::base32Encode(random_bytes(20));
     }
 
-    public static function uri(string $secret, string $email, string $issuer = 'Practice ERP Platform'): string
+    public static function uri(string $secret, string $email, string $issuer = 'ERP Platform'): string
     {
         return 'otpauth://totp/'.rawurlencode("{$issuer}:{$email}").'?secret='.$secret.'&issuer='.rawurlencode($issuer);
     }

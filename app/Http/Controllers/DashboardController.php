@@ -25,11 +25,29 @@ class DashboardController extends Controller
             'partnerCount'  => Partner::count(),
             'openSales'     => SalesOrder::whereIn('status', ['draft', 'confirmed', 'delivered'])->count(),
             'openPurchases' => PurchaseOrder::whereIn('status', ['draft', 'confirmed', 'received'])->count(),
-            'receivable'    => (float) Invoice::where('type', 'customer')->where('status', 'posted')->sum(DB::raw('total - paid')),
-            'payable'       => (float) Invoice::where('type', 'vendor')->where('status', 'posted')->sum(DB::raw('total - paid')),
+            'receivable'    => (float) Invoice::where('type', 'customer')->where('status', 'posted')->sum(DB::raw('total - paid - credited')),
+            'payable'       => (float) Invoice::where('type', 'vendor')->where('status', 'posted')->sum(DB::raw('total - paid - credited')),
+            'chart'         => $this->monthly(),
             'lowStock'      => $lowStock,
             'recentSales'   => SalesOrder::with('partner')->latest('id')->limit(5)->get(),
             'recentPurchases' => PurchaseOrder::with('partner')->latest('id')->limit(5)->get(),
         ]);
+    }
+
+    /** Invoiced and billed amounts before VAT for the last six months, for the kinds this person may see. */
+    private function monthly(): array
+    {
+        $start = now()->startOfMonth()->subMonths(5);
+        $months = collect(range(0, 5))->map(fn ($i) => $start->copy()->addMonths($i));
+        $docs = Invoice::whereDate('invoice_date', '>=', $start)->whereIn('status', ['posted', 'paid'])->get(['type', 'invoice_date', 'subtotal']); // shortcut: credit notes are not netted off, switch to a journal query if that matters
+
+        $series = [];
+        foreach (['customer' => ['Sales', '#4f46e5', 'invoice.view_customer'], 'vendor' => ['Purchases', '#f59e0b', 'invoice.view_vendor']] as $type => [$name, $color, $permission]) {
+            if (auth()->user()->can($permission)) {
+                $series[] = ['name' => $name, 'color' => $color, 'values' => $months->map(fn ($m) => (float) $docs->where('type', $type)->filter(fn ($d) => $d->invoice_date->isSameMonth($m))->sum('subtotal'))->all()];
+            }
+        }
+
+        return ['labels' => $months->map(fn ($m) => $m->format('M'))->all(), 'series' => $series];
     }
 }

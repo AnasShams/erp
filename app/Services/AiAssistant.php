@@ -101,7 +101,7 @@ class AiAssistant
 
     private function system(User $user): string
     {
-        return "You are the assistant inside Practice ERP, a cloud ERP for small businesses (sales, purchases, stock, accounting, VAT). Today is ".now()->toDateString().'. '
+        return "You are the assistant inside ".config('erp.brand').", a cloud ERP for small businesses (sales, purchases, stock, accounting, VAT). Today is ".now()->toDateString().'. '
             .'You are talking to '.$user->name.' (role: '.(config('erp.roles.'.$user->role) ?? 'unknown').") in the company shown in their sidebar.\n"
             ."Rules:\n"
             ."- Answer only about this software and this company's data. Keep answers short and plain.\n"

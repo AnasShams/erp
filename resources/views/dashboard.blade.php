@@ -5,11 +5,17 @@
 <div class="grid">
     <div class="stat"><div class="n">{{ $productCount }}</div><div class="l">Products</div></div>
     <div class="stat"><div class="n">{{ $partnerCount }}</div><div class="l">Customers & suppliers</div></div>
-    <div class="stat"><div class="n">{{ $openSales }}</div><div class="l">Open sales orders</div></div>
+    <div class="stat ok"><div class="n">{{ $openSales }}</div><div class="l">Open sales orders</div></div>
     <div class="stat"><div class="n">{{ $openPurchases }}</div><div class="l">Open purchase orders</div></div>
     @can('invoice.view_customer')<div class="stat"><div class="n">{{ number_format($receivable, 2) }}</div><div class="l">Customers owe us</div></div>@endcan
-    @can('invoice.view_vendor')<div class="stat"><div class="n">{{ number_format($payable, 2) }}</div><div class="l">We owe suppliers</div></div>@endcan
+    @can('invoice.view_vendor')<div class="stat warn"><div class="n">{{ number_format($payable, 2) }}</div><div class="l">We owe suppliers</div></div>@endcan
 </div>
+@if ($chart['series'] && collect($chart['series'])->flatMap(fn ($s) => $s['values'])->sum() > 0)
+<div class="card">
+    <h2>Sales and purchases, last 6 months <span class="muted" style="font-weight:400">(before VAT)</span></h2>
+    @include('partials.bar-chart', ['labels' => $chart['labels'], 'series' => $chart['series']])
+</div>
+@endif
 <div class="cols">
     <div class="card">
         <h2>Low stock</h2>

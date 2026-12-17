@@ -10,7 +10,7 @@ services:
     healthCheckPath: /up
     envVars:
       - key: APP_NAME
-        value: Practice ERP
+        value: ERP
       - key: APP_ENV
         value: production
       - key: APP_DEBUG

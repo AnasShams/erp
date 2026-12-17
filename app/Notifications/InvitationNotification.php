@@ -20,7 +20,7 @@ class InvitationNotification extends Notification
     {
         return (new MailMessage)
             ->subject("{$this->inviter} invited you to {$this->organization}")
-            ->line("{$this->inviter} invited you to join {$this->organization} on Practice ERP.")
+            ->line("{$this->inviter} invited you to join {$this->organization} on ".config('erp.brand').".")
             ->action('Accept the invitation', $this->url)
             ->line('The link works once and expires in 7 days. If you were not expecting this, ignore this email.');
     }

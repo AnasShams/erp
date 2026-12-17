@@ -1,4 +1,4 @@
-# Practice ERP (Laravel 12 + PostgreSQL)
+# ERP (Laravel 12 + PostgreSQL)
 
 A small but complete ERP built for learning: users and roles, customers and suppliers, products,
 a stock ledger, sales orders, purchase orders, invoices and vendor bills, payments, double-entry

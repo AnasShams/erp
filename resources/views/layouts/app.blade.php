@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'ERP') · Practice ERP</title>
+    <title>@yield('title', config('erp.brand')) · {{ config('erp.brand') }}</title>
     <link rel="stylesheet" href="{{ asset('css/erp.css') }}">
 </head>
 <body>
@@ -39,7 +39,7 @@
     @endphp
     <div class="shell">
         <aside class="sidebar">
-            <div class="brand">Practice ERP</div>
+            <div class="brand"><span class="logo">{{ \Illuminate\Support\Str::substr(config('erp.brand'), 0, 1) }}</span>{{ config('erp.brand') }}</div>
             @if (isset($myOrganizations) && $myOrganizations->count() > 1)
                 <a href="{{ route('organizations.index') }}">Switch organisation</a>
             @endif
@@ -56,8 +56,10 @@
                     <div>{{ $currentCompany->name }}</div>
                 @endif
             @endisset
+            @php $lastGroup = null; $groupOf = fn ($r) => str_starts_with($r, 'accounting.') ? 'Accounting' : (in_array($r, ['companies.index', 'users.index', 'subscription.show', 'access.index', 'support.index', 'clients.index', 'roles.index', 'audit.index']) ? 'Settings' : ($r === 'dashboard' ? '' : 'Trade')); @endphp
             @foreach ($nav as $item)
                 @if ((! $item[3] || auth()->user()->canAny((array) $item[3])) && (! isset($item[4]) || ($item[4] === 'firm' ? ($orgType ?? '') === 'firm' && ! ($actingGrant ?? null) : \App\Support\Entitlements::can(auth()->user()->currentOrganizationId(), $item[4]))))
+                    @if (($g = $groupOf($item[0])) !== $lastGroup && $g !== '')<div class="nav-head">{{ $g }}</div>@endif @php $lastGroup = $g; @endphp
                     <a href="{{ route($item[0]) }}" class="{{ request()->routeIs($item[2]) ? 'active' : '' }}">{{ $item[1] }}</a>
                 @endif
             @endforeach
