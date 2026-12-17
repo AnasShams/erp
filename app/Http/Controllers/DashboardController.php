@@ -7,11 +7,12 @@ use App\Models\Partner;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\SalesOrder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function __invoke()
+    public function __invoke(Request $request)
     {
         $lowStock = Product::withOnHand()
             ->where('is_active', true)
@@ -27,18 +28,19 @@ class DashboardController extends Controller
             'openPurchases' => PurchaseOrder::whereIn('status', ['draft', 'confirmed', 'received'])->count(),
             'receivable'    => (float) Invoice::where('type', 'customer')->where('status', 'posted')->sum(DB::raw('total - paid - credited')),
             'payable'       => (float) Invoice::where('type', 'vendor')->where('status', 'posted')->sum(DB::raw('total - paid - credited')),
-            'chart'         => $this->monthly(),
+            'chart'         => $this->monthly($months = in_array((int) $request->query('months'), [3, 6, 12], true) ? (int) $request->query('months') : 6),
+            'months'        => $months,
             'lowStock'      => $lowStock,
             'recentSales'   => SalesOrder::with('partner')->latest('id')->limit(5)->get(),
             'recentPurchases' => PurchaseOrder::with('partner')->latest('id')->limit(5)->get(),
         ]);
     }
 
-    /** Invoiced and billed amounts before VAT for the last six months, for the kinds this person may see. */
-    private function monthly(): array
+    /** Invoiced and billed amounts before VAT for the last 3, 6 or 12 months, for the kinds this person may see. */
+    private function monthly(int $count): array
     {
-        $start = now()->startOfMonth()->subMonths(5);
-        $months = collect(range(0, 5))->map(fn ($i) => $start->copy()->addMonths($i));
+        $start = now()->startOfMonth()->subMonths($count - 1);
+        $months = collect(range(0, $count - 1))->map(fn ($i) => $start->copy()->addMonths($i));
         $docs = Invoice::whereDate('invoice_date', '>=', $start)->whereIn('status', ['posted', 'paid'])->get(['type', 'invoice_date', 'subtotal']); // shortcut: credit notes are not netted off, switch to a journal query if that matters
 
         $series = [];
@@ -48,6 +50,6 @@ class DashboardController extends Controller
             }
         }
 
-        return ['labels' => $months->map(fn ($m) => $m->format('M'))->all(), 'series' => $series];
+        return ['labels' => $months->map(fn ($m) => $count > 6 ? $m->format('M y') : $m->format('M'))->all(), 'series' => $series];
     }
 }

@@ -1,6 +1,7 @@
 {{-- Grouped bars. $labels: x labels. $series: [['name'=>, 'color'=>, 'values'=>[numbers]], ...]. Plain SVG, no library. --}}
 @php
-    $max = max(1, ...array_map(fn ($s) => max($s['values'] ?: [0]), $series));
+    $max = max(...array_map(fn ($s) => max($s['values'] ?: [0]), $series));
+    if ($max <= 0) { $max = 1000; } // an empty chart still gets a sensible scale
     $mag = 10 ** floor(log10($max));
     $top = collect([1, 2, 5, 10])->map(fn ($m) => $m * $mag)->first(fn ($v) => $v >= $max);
     $W = 960; $H = 260; $L = 46; $B = 26; $T = 8; $plotH = $H - $B - $T; $plotW = $W - $L - 6;

@@ -10,10 +10,20 @@
     @can('invoice.view_customer')<div class="stat"><div class="n">{{ number_format($receivable, 2) }}</div><div class="l">Customers owe us</div></div>@endcan
     @can('invoice.view_vendor')<div class="stat"><div class="n">{{ number_format($payable, 2) }}</div><div class="l">We owe suppliers</div></div>@endcan
 </div>
-@if ($chart['series'] && collect($chart['series'])->flatMap(fn ($s) => $s['values'])->sum() > 0)
+@if ($chart['series'])
 <div class="card">
-    <h2>Sales and purchases, last 6 months <span class="muted" style="font-weight:400">(before VAT)</span></h2>
+    <div class="bar">
+        <h2 style="margin:0">Sales and purchases <span class="muted" style="font-weight:400">(before VAT)</span></h2>
+        <form method="GET" class="filters" style="margin:0">
+            <label for="months" class="muted" style="margin:0">Period</label>
+            <select id="months" name="months" onchange="this.form.submit()">
+                @foreach ([3 => 'Last 3 months', 6 => 'Last 6 months', 12 => 'Last 12 months'] as $m => $label)<option value="{{ $m }}" @selected($months === $m)>{{ $label }}</option>@endforeach
+            </select>
+            <noscript><button class="btn ghost sm">Show</button></noscript>
+        </form>
+    </div>
     @include('partials.bar-chart', ['labels' => $chart['labels'], 'series' => $chart['series']])
+    @if (collect($chart['series'])->flatMap(fn ($s) => $s['values'])->sum() <= 0)<p class="muted" style="margin:8px 0 0">No invoices or bills in this period yet. Bars appear as soon as there are.</p>@endif
 </div>
 @endif
 <div class="cols">

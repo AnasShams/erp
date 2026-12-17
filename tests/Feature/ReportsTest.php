@@ -115,12 +115,23 @@ class ReportsTest extends TestCase
         $this->sale(); // 200.00 before VAT, this month
 
         $this->actingAs(User::where('role', 'accountant')->firstOrFail())->get('/')->assertOk()
-            ->assertSee('Sales and purchases, last 6 months', false)->assertSee('Sales, '.now()->format('M').': 200.00', false);
-        $this->actingAs(User::where('role', 'warehouse')->firstOrFail())->get('/')->assertOk()->assertDontSee('last 6 months'); // no invoice access, no chart
+            ->assertSee('Sales and purchases', false)->assertSee('Sales, '.now()->format('M').': 200.00', false);
+        $this->actingAs(User::where('role', 'warehouse')->firstOrFail())->get('/')->assertOk()->assertDontSee('Sales and purchases'); // no invoice access, no chart
     }
 
     public function test_the_product_name_is_neutral_everywhere_people_see_it(): void
     {
         $this->get('/login')->assertOk()->assertDontSee('Practice')->assertSee(config('erp.brand'));
+    }
+
+    public function test_the_chart_is_always_drawn_and_the_period_is_3_6_or_12_months(): void
+    {
+        $this->actingAs(User::where('role', 'accountant')->firstOrFail());
+
+        $empty = $this->get('/')->assertOk()->assertSee('Sales and purchases')->assertSee('No invoices or bills in this period yet')->getContent(); // no data, still a chart
+        $this->assertSame(6, substr_count($empty, '<title>Sales, '));
+        $this->assertSame(12, substr_count($this->get('/?months=12')->getContent(), '<title>Sales, '));
+        $this->assertSame(3, substr_count($this->get('/?months=3')->getContent(), '<title>Sales, '));
+        $this->assertSame(6, substr_count($this->get('/?months=999')->getContent(), '<title>Sales, ')); // anything else falls back to 6
     }
 }
