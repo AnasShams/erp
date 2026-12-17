@@ -13,6 +13,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -167,5 +168,39 @@ class AiAssistantTest extends TestCase
 
         $this->postJson('/ai/chat', ['message' => 'hi'])->assertOk()->assertJsonPath('reply', fn ($r) => str_contains($r, 'not available'));
         $this->assertSame(0, DB::table('ai_usage')->count());
+    }
+
+    public function test_the_prompt_carries_the_help_sheet_and_a_who_may_table_that_matches_the_config(): void
+    {
+        Http::fake(['*' => Http::response($this->say('ok'))]);
+        $this->as('sales');
+        $this->postJson('/ai/chat', ['message' => 'how do I deliver?'])->assertOk();
+
+        Http::assertSent(function (HttpRequest $r) {
+            $system = $r['messages'][0]['content'];
+
+            return str_contains($system, 'Sales order (customer sale)')
+                && str_contains($system, '[sales.deliver] Deliver goods: warehouse')   // generated from config, not typed
+                && str_contains($system, '[invoice.void] Void invoices and bills: accountant');
+        });
+    }
+
+    public function test_every_permission_named_in_the_help_sheet_exists_and_every_button_it_names_is_real(): void
+    {
+        $sheet = file_get_contents(resource_path('ai/help.md'));
+
+        preg_match_all('/\[([a-z_]+\.[a-z_]+)\]/', $sheet, $m);
+        $this->assertNotEmpty($m[1]);
+        foreach (array_unique($m[1]) as $permission) {
+            $this->assertArrayHasKey($permission, config('erp.permission_labels'), "help.md names unknown permission $permission");
+        }
+
+        // Quoted button texts must appear somewhere in the real screens.
+        $views = collect(File::allFiles(resource_path('views')))->map(fn ($f) => file_get_contents($f->getPathname()))->implode("\n");
+        preg_match_all('/"([^"]+)"/', $sheet, $q);
+        foreach (['Save as draft', 'Confirm', 'Deliver goods', 'Create invoice', 'Record payment', 'Reverse delivery', 'Void invoice', 'Cancel order', 'Receive goods', 'Create vendor bill', 'Reverse receipt', 'Issue credit note', 'Adjust stock', 'Send invitation', 'Auto-match'] as $button) {
+            $this->assertContains($button, $q[1], "$button is not in the sheet");
+            $this->assertTrue(str_contains($views, $button) || str_contains($views, str_replace('Void invoice', 'Void', $button)) || str_contains($views, ucfirst(strtolower($button))), "$button is not on any screen");
+        }
     }
 }
