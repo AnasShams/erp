@@ -151,7 +151,7 @@ $config['permissions']['owner'] = array_values(array_unique(array_merge(...array
 $config['ai'] = [
     'base_url' => rtrim(env('AI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'), '/'),
     'api_key'  => env('AI_API_KEY'),
-    'model'    => env('AI_MODEL', 'gemini-2.5-flash'),
+    'model'    => env('AI_MODEL', 'gemini-3.5-flash-lite'),
     'timeout'  => 30,
 ];
 
