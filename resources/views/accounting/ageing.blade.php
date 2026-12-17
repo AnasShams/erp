@@ -7,7 +7,7 @@
     As of <input type="date" name="as_of" value="{{ $asOf }}"><button class="btn ghost sm">Show</button>
 </form>
 @if ((float) $totals['total'] > 0)
-@php $colors = ['current' => '#4f46e5', 'd30' => '#f59e0b', 'd60' => '#f97316', 'd90' => '#ef4444', 'over' => '#991b1b']; @endphp
+@php $colors = ['current' => '#1e3a8a', 'd30' => '#ca8a04', 'd60' => '#c2410c', 'd90' => '#b91c1c', 'over' => '#7f1d1d']; @endphp
 <div class="card">
     <div class="stack" role="img" aria-label="Open balance by age">@foreach ($buckets as $k => $label)@if ((float) $totals[$k] > 0)<span style="width:{{ 100 * $totals[$k] / $totals['total'] }}%;background:{{ $colors[$k] }}" title="{{ $label }}: {{ number_format($totals[$k], 2) }}"></span>@endif @endforeach</div>
     <div class="keys">@foreach ($buckets as $k => $label)<span><i style="background:{{ $colors[$k] }}"></i>{{ $label }} {{ number_format($totals[$k], 2) }}</span>@endforeach</div>

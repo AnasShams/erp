@@ -11,7 +11,7 @@
 <div class="shell">
     @auth('platform')
     <aside class="sidebar">
-        <div class="brand">Platform</div>
+        <div class="brand"><span class="logo">P</span>Platform</div>
         <a href="{{ route('platform.organizations') }}" class="{{ request()->routeIs('platform.organization*') ? 'active' : '' }}">Organisations</a>
         <a href="{{ route('platform.plans') }}" class="{{ request()->routeIs('platform.plans') ? 'active' : '' }}">Plans</a>
         <a href="{{ route('platform.users') }}" class="{{ request()->routeIs('platform.users') ? 'active' : '' }}">Users</a>

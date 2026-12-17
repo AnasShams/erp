@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>{{ $invoice->number }}</title>
 <style>
-body{font:14px/1.5 system-ui,sans-serif;color:#111;max-width:780px;margin:24px auto;padding:0 16px}
+body{font:14px/1.5 'IBM Plex Sans',system-ui,sans-serif;color:#0f172a;max-width:780px;margin:24px auto;padding:0 16px}
 table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:6px 8px;border-bottom:1px solid #ddd;text-align:left}.num{text-align:right}
 .top{display:flex;justify-content:space-between}h1{margin:0 0 4px}.tot td{border:0;padding:2px 8px}@media print{.no-print{display:none}}
 </style></head><body>

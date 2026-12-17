@@ -40,6 +40,8 @@
     <div class="shell">
         <aside class="sidebar">
             <div class="brand"><span class="logo">{{ \Illuminate\Support\Str::substr(config('erp.brand'), 0, 1) }}</span>{{ config('erp.brand') }}</div>
+            <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="side-body">Menu</button>
+            <div id="side-body">
             @if (isset($myOrganizations) && $myOrganizations->count() > 1)
                 <a href="{{ route('organizations.index') }}">Switch organisation</a>
             @endif
@@ -67,6 +69,7 @@
                 {{ auth()->user()->name }}<br>{{ config('erp.roles.' . auth()->user()->role) }}<br>
                 <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Sign out</button></form>
             </div>
+            </div>
         </aside>
         <main class="main">
             @if (! empty($supportGrant))
@@ -90,9 +93,10 @@
     </div>
     @if ($aiOn ?? false) @include('partials.ai-chat') @endif
 @else
-    <div style="max-width:360px;margin:6vh auto 0">@include('partials.flash')</div>
+    @hasSection('authflash')@else<div style="max-width:420px;margin:6vh auto 0">@include('partials.flash')</div>@endif
     @yield('content')
 @endauth
+<script>document.getElementById('menu-btn')?.addEventListener('click',e=>{const s=e.currentTarget.closest('.sidebar');const o=s.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)})</script>
 @stack('scripts')
 </body>
 </html>

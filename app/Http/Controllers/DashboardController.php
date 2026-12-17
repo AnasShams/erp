@@ -42,7 +42,7 @@ class DashboardController extends Controller
         $docs = Invoice::whereDate('invoice_date', '>=', $start)->whereIn('status', ['posted', 'paid'])->get(['type', 'invoice_date', 'subtotal']); // shortcut: credit notes are not netted off, switch to a journal query if that matters
 
         $series = [];
-        foreach (['customer' => ['Sales', '#4f46e5', 'invoice.view_customer'], 'vendor' => ['Purchases', '#f59e0b', 'invoice.view_vendor']] as $type => [$name, $color, $permission]) {
+        foreach (['customer' => ['Sales', '#1e3a8a', 'invoice.view_customer'], 'vendor' => ['Purchases', '#a16207', 'invoice.view_vendor']] as $type => [$name, $color, $permission]) {
             if (auth()->user()->can($permission)) {
                 $series[] = ['name' => $name, 'color' => $color, 'values' => $months->map(fn ($m) => (float) $docs->where('type', $type)->filter(fn ($d) => $d->invoice_date->isSameMonth($m))->sum('subtotal'))->all()];
             }
