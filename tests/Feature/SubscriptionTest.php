@@ -127,7 +127,7 @@ class SubscriptionTest extends TestCase
         $this->post('/platform/challenge', ['code' => Totp::code($owner->mfa_secret, intdiv(now()->timestamp, 30))]);
 
         $starter = $this->plan('starter');
-        $form = ['e' => ['module_sales' => '1', 'module_purchases' => '1', 'module_inventory' => '1', 'module_accounting' => '1', 'max_users' => 'unlimited', 'max_companies' => '2', 'firm_max_clients' => '0', 'max_storage_mb' => '10']];
+        $form = ['e' => ['module_sales' => '1', 'module_purchases' => '1', 'module_inventory' => '1', 'module_accounting' => '1', 'max_users' => 'unlimited', 'max_companies' => '2', 'firm_max_clients' => '0', 'max_storage_mb' => '10', 'ai_chat' => '1', 'ai_max_messages' => '50']];
         $this->post("/platform/plans/{$starter->id}", $form)->assertSessionHasNoErrors();
         $this->assertSame('unlimited', $starter->entitlements()['max_users']);
         $this->post("/platform/plans/{$starter->id}", ['e' => ['max_users' => 'lots'] + $form['e']])->assertSessionHasErrors('e.max_users');

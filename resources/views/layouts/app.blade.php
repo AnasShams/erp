@@ -86,6 +86,7 @@
             @yield('content')
         </main>
     </div>
+    @if ($aiOn ?? false) @include('partials.ai-chat') @endif
 @else
     <div style="max-width:360px;margin:6vh auto 0">@include('partials.flash')</div>
     @yield('content')

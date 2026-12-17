@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\AiController;
 use App\Http\Controllers\BankController;
 use App\Http\Controllers\ClientAccessController;
 use App\Http\Controllers\PeriodController;
@@ -89,6 +90,8 @@ Route::middleware(['auth', 'active', 'verified'])->group(function () {
 
 Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () {
     Route::post('company', [CompanyController::class, 'switch'])->name('company.switch');
+    Route::post('ai/chat', [AiController::class, 'chat'])->name('ai.chat')->middleware('throttle:12,1');
+    Route::post('ai/confirm/{id}', [AiController::class, 'confirm'])->name('ai.confirm')->middleware('throttle:20,1');
     Route::get('/', DashboardController::class)->name('dashboard');
 
     // Master data: many roles may look, only admin may change

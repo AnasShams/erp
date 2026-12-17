@@ -119,14 +119,16 @@ $config['entitlements'] = [
     'max_companies'     => ['Companies', 'limit'],
     'firm.max_clients'  => ['Managed client organisations (firms, Phase 6)', 'limit'],
     'max_storage_mb'    => ['Storage in MB (no uploads exist yet)', 'limit'],
+    'ai.chat'           => ['AI assistant', 'bool'],
+    'ai.max_messages'   => ['AI assistant messages per month', 'limit'],
 ];
 
 // Starting values, copied into the database once. Edit them in the platform portal afterwards, not here.
 $all = ['module.sales' => 'true', 'module.purchases' => 'true', 'module.inventory' => 'true', 'module.accounting' => 'true'];
 $config['plans'] = [
-    'starter'  => ['Starter',  1, ['module.sales' => 'true', 'module.purchases' => 'true', 'module.inventory' => 'true', 'module.accounting' => 'false', 'max_users' => '3', 'max_companies' => '1', 'firm.max_clients' => '0', 'max_storage_mb' => '500']],
-    'business' => ['Business', 2, $all + ['max_users' => '25', 'max_companies' => '5', 'firm.max_clients' => '0', 'max_storage_mb' => '5000']],
-    'firm'     => ['Firm',     3, $all + ['max_users' => '100', 'max_companies' => '50', 'firm.max_clients' => '100', 'max_storage_mb' => '20000']],
+    'starter'  => ['Starter',  1, ['module.sales' => 'true', 'module.purchases' => 'true', 'module.inventory' => 'true', 'module.accounting' => 'false', 'max_users' => '3', 'max_companies' => '1', 'firm.max_clients' => '0', 'max_storage_mb' => '500', 'ai.chat' => 'false', 'ai.max_messages' => '0']],
+    'business' => ['Business', 2, $all + ['max_users' => '25', 'max_companies' => '5', 'firm.max_clients' => '0', 'max_storage_mb' => '5000', 'ai.chat' => 'true', 'ai.max_messages' => '100']],
+    'firm'     => ['Firm',     3, $all + ['max_users' => '100', 'max_companies' => '50', 'firm.max_clients' => '100', 'max_storage_mb' => '20000', 'ai.chat' => 'true', 'ai.max_messages' => '300']],
 ];
 // What a client can hand to a firm. The client ticks one or more; "view" templates give looking only.
 $config['access_templates'] = [
@@ -143,5 +145,14 @@ $config['trial'] = ['days' => 14, 'plan' => 'business', 'grace_days' => 7];
 
 $config['roles']['owner'] = 'Owner';
 $config['permissions']['owner'] = array_values(array_unique(array_merge(...array_values($config['permissions']))));
+
+// The AI assistant talks to any OpenAI-compatible chat endpoint. Defaults point at Google's free Gemini tier;
+// switching provider is three environment variables, no code. No key = the assistant is switched off.
+$config['ai'] = [
+    'base_url' => rtrim(env('AI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'), '/'),
+    'api_key'  => env('AI_API_KEY'),
+    'model'    => env('AI_MODEL', 'gemini-2.5-flash'),
+    'timeout'  => 30,
+];
 
 return $config;

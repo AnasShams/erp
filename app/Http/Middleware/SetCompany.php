@@ -70,6 +70,7 @@ class SetCompany
         abort_if($access === 'readonly' && ! $request->isMethodSafe(), 403, 'This organisation\'s trial or subscription has ended, so it is read-only for now. Contact us to continue.');
         view()->share('subscription', Entitlements::subscription($orgId));
         view()->share('subscriptionAccess', $access);
+        view()->share('aiOn', $access === 'full' && Entitlements::can($orgId, 'ai.chat') && filled(config('erp.ai.api_key')));
 
         $companies = $grant
             ? Company::where('organization_id', $grant->client_org_id)->whereIn('id', $grant->company_ids)->orderBy('name')->get()

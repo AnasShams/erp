@@ -24,6 +24,9 @@ services:
         sync: false
       - key: PLATFORM_OWNER_PASSWORD
         sync: false
+      # AI assistant (optional). Without a key it is switched off. Free tier: create a key at Google AI Studio.
+      - key: AI_API_KEY
+        sync: false
       - key: LOG_CHANNEL
         value: stderr
       - key: DB_CONNECTION

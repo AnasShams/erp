@@ -26,6 +26,12 @@ This is where you, the product owner, see every organisation and can suspend one
 
 On a machine with a shell: `php artisan platform:create-user you@example.com --role=owner` (asks for the password). Roles: `owner` and `admin` can suspend or reactivate; `support` can only look.
 
+## AI assistant (optional, free to start)
+The chat button is shown only when `AI_API_KEY` is set **and** the organisation's plan has the AI switch on (Starter off; Business 100 and Firm 300 messages a month, editable under Platform > Plans).
+1. Create a free key at Google AI Studio (aistudio.google.com) and set `AI_API_KEY` in Render's Environment tab (and in `.env` locally). The defaults use Google's Gemini through its OpenAI-compatible address with model `gemini-2.5-flash`; if Google has renamed the model, set `AI_MODEL`.
+2. Another provider that speaks the OpenAI chat format (Groq, OpenRouter, a paid Claude gateway) needs only `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL`; no code change.
+3. **Free tiers may keep and train on what you send, and have low daily limits.** Use them with demo and pilot data you are comfortable sharing, and tell pilot customers. Move to a paid key before real customer data goes through it.
+
 ## Wiping test data (organisations, users, businesses)
 Use this when the live site is full of your own test signups and you want a clean start. It deletes every organisation, company, user, invitation, subscription, access grant and all business records. It **keeps** the plans, the platform owner account and the code, and signs everyone out.
 

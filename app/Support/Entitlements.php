@@ -62,6 +62,7 @@ class Entitlements
             'firm.max_clients' => AccessGrant::where('firm_org_id', $organizationId)->whereNull('revoked_at')
                 ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))->count()
                 + AccessRequest::where('firm_org_id', $organizationId)->where('status', 'pending')->count(), // waiting requests hold a place
+            'ai.max_messages' => \Illuminate\Support\Facades\DB::table('ai_usage')->where('organization_id', $organizationId)->where('created_at', '>=', now()->startOfMonth())->count(),
             default         => null, // storage and client counts have nothing to count yet
         };
     }
