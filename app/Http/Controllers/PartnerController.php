@@ -70,11 +70,14 @@ class PartnerController extends Controller
             'district'        => 'nullable|string|max:255',
             'city'            => 'nullable|string|max:255',
             'postal_code'     => ['nullable', 'regex:/^\d{5}$/'],
+            'additional_number' => ['nullable', 'regex:/^\d{4}$/'],
+            'region'          => 'nullable|string|max:255',
             'country'         => 'nullable|alpha|size:2',
         ], [
             'vat_number.regex'      => 'A Saudi VAT number has 15 digits, starting and ending with 3.',
             'building_number.regex' => 'A Saudi building number has 4 digits.',
             'postal_code.regex'     => 'A Saudi postal code has 5 digits.',
+            'additional_number.regex' => 'The additional number has 4 digits.',
         ]);
         $data['is_active'] = $request->boolean('is_active');
         $data['is_business'] = $request->boolean('is_business');

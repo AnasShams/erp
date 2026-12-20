@@ -25,6 +25,12 @@ $config = [
     // The product name shown on every page, in emails and in authenticator apps.
     'brand' => env('APP_BRAND', 'ERP'),
 
+    // shortcut: ZATCA needs a reason on zero-rated and exempt lines; one default each, per-product reasons when a customer needs them.
+    'zatca' => [
+        'zero_reason'   => ['VATEX-SA-32', 'Export of goods'],
+        'exempt_reason' => ['VATEX-SA-29', 'Financial services mentioned in Article 29 of the VAT Regulations'],
+    ],
+
     'use_memberships' => (bool) env('ERP_USE_MEMBERSHIPS', false),
 
     // Which chart-of-accounts code each posting role uses. Change a code here, not in the services.

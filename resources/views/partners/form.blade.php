@@ -37,6 +37,8 @@
             <div><label>City</label><input name="city" value="{{ old('city', $partner->city) }}"></div>
         </div>
         <div class="row">
+            <div><label>Additional number (4 digits)</label><input name="additional_number" value="{{ old('additional_number', $partner->additional_number) }}" inputmode="numeric">@error('additional_number')<div class="err">{{ $message }}</div>@enderror</div>
+            <div><label>Region</label><input name="region" value="{{ old('region', $partner->region) }}"></div>
             <div><label>Postal code</label><input name="postal_code" value="{{ old('postal_code', $partner->postal_code) }}" inputmode="numeric">@error('postal_code')<div class="err">{{ $message }}</div>@enderror</div>
             <div><label>Country (2 letters)</label><input name="country" value="{{ old('country', $partner->country ?? 'SA') }}" maxlength="2">@error('country')<div class="err">{{ $message }}</div>@enderror</div>
         </div>

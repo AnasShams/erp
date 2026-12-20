@@ -50,6 +50,7 @@
             <div class="row">
                 <div><label>District</label><input name="district" value="{{ $seller['district'] ?? '' }}"></div>
                 <div><label>City</label><input name="city" value="{{ $seller['city'] ?? '' }}"></div>
+                <div><label>Additional number (4 digits)</label><input name="additional_number" value="{{ $seller['additional_number'] ?? '' }}" inputmode="numeric"></div>
                 <div><label>Postal code (5 digits)</label><input name="postal_code" value="{{ $seller['postal_code'] ?? '' }}" inputmode="numeric"></div>
             </div>
         </fieldset>
