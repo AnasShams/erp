@@ -75,7 +75,7 @@ Open for Step 4 (the sandbox decides):
 - The SDK's signature check fails on simplified invoices even for its **own** output (its sample certificate expired in 2024); ours verifies with OpenSSL. Recheck with our sandbox certificate.
 - Standard invoices get a QR too, but ZATCA replaces it when it clears them.
 
-**Step 4. Onboarding (built, not yet run against the real sandbox).** Screen at Settings > E-invoicing (`/einvoice`), three buttons in order:
+**Step 4. Onboarding (done: the sandbox issued the production certificate on 2026-12-21; ZATCA did not ask for a debit note sample).** Screen at Settings > E-invoicing (`/einvoice`), three buttons in order:
 1. **Get compliance certificate.** Makes the key and CSR in PHP (`Zatca\Csr`, same structure as the SDK's CSR), sends it with the one-time password from the Fatoora portal (`Zatca\Gateway`), stores the certificate and secret encrypted. The OTP is never stored.
 2. **Run compliance check.** `Zatca\Onboarding::check` makes sample documents (standard and simplified invoice, each with a credit note) inside a database transaction that is rolled back, signs them and sends them to `/compliance/invoices`; the screen lists ZATCA's messages. Nothing reaches the books.
 3. **Get production certificate.** Exchanges the compliance request ID for the production certificate; the unit becomes `active`.
