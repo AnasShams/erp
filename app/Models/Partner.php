@@ -10,9 +10,9 @@ class Partner extends Model
 {
     use Auditable, BelongsToCompany;
 
-    protected $fillable = ['name', 'type', 'email', 'phone', 'address', 'is_active'];
+    protected $fillable = ['name', 'type', 'email', 'phone', 'address', 'is_active', 'is_business', 'vat_number', 'id_scheme', 'id_number', 'street', 'building_number', 'district', 'city', 'postal_code', 'country'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'is_business' => 'boolean'];
 
     public function salesOrders()
     {

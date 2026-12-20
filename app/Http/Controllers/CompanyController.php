@@ -33,6 +33,20 @@ class CompanyController extends Controller
         return back()->with('success', "VAT for {$company->name} saved. It applies to documents created from now on.");
     }
 
+    /** Seller details printed on every e-invoice (ZATCA rules BR-KSA-08, -09, -37, -66). */
+    public function seller(Request $request, Company $company)
+    {
+        abort_unless($company->organization_id === $request->user()->currentOrganizationId(), 404);
+        $data = $request->validate([
+            'crn' => 'nullable|alpha_num|max:30', 'street' => 'nullable|string|max:255', 'building_number' => ['nullable', 'regex:/^\d{4}$/'],
+            'district' => 'nullable|string|max:255', 'city' => 'nullable|string|max:255', 'postal_code' => ['nullable', 'regex:/^\d{5}$/'],
+        ], ['building_number.regex' => 'A Saudi building number has 4 digits.', 'postal_code.regex' => 'A Saudi postal code has 5 digits.']);
+
+        $company->update(['settings' => array_replace($company->settings ?? [], ['seller' => $data])]);
+
+        return back()->with('success', "Seller details for {$company->name} saved.");
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

@@ -37,5 +37,23 @@
         </fieldset>
         <p class="actions"><button class="btn" type="submit">Save VAT</button></p>
     </form>
+    <form class="card form" method="POST" action="{{ route('companies.seller', $company) }}">
+        @csrf @method('PUT')
+        @php $seller = $company->settings['seller'] ?? []; @endphp
+        <fieldset>
+            <legend>{{ $company->name }}: seller details for e-invoices</legend>
+            <label>Commercial registration number</label><input name="crn" value="{{ $seller['crn'] ?? '' }}">
+            <div class="row">
+                <div><label>Street</label><input name="street" value="{{ $seller['street'] ?? '' }}"></div>
+                <div><label>Building number (4 digits)</label><input name="building_number" value="{{ $seller['building_number'] ?? '' }}" inputmode="numeric"></div>
+            </div>
+            <div class="row">
+                <div><label>District</label><input name="district" value="{{ $seller['district'] ?? '' }}"></div>
+                <div><label>City</label><input name="city" value="{{ $seller['city'] ?? '' }}"></div>
+                <div><label>Postal code (5 digits)</label><input name="postal_code" value="{{ $seller['postal_code'] ?? '' }}" inputmode="numeric"></div>
+            </div>
+        </fieldset>
+        <p class="actions"><button class="btn" type="submit">Save seller details</button></p>
+    </form>
 @endforeach
 @endsection

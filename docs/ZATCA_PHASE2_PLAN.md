@@ -1,0 +1,83 @@
+# ZATCA Phase 2 (Fatoora e-invoicing): plan
+
+Status: plan only, nothing built. Decisions below are settled on the defaults (section 4). The sandbox API contract (section 1a) is verified from the Swagger PDFs in `docs/zatca/`. Written from ZATCA's own documents kept in `docs/zatca/` (Developer Portal Manual, Detailed Technical Guideline, Security Features Standards v1.2, XML Implementation Standard 2023-05-19, Data Dictionary, SDK 3.0.8 / 203). Each fact below says where it comes from. "Not verified" means it is not in those files and must be checked in the sandbox's Swagger pages (they need the portal login).
+
+## 1. How ZATCA works, in short (verified in the documents)
+
+- Each company registers one or more **EGS units** (our software, per company or branch). Onboarding gives each unit a certificate (the **CSID**) and a **secret**.
+- Onboarding steps (Technical Guideline 3.3): taxpayer generates a 6-digit **OTP** in the Fatoora portal (valid 1 hour, up to 100 at a time) → our software makes a **key pair and CSR** → sends CSR + OTP → gets a **Compliance CSID** → sends test documents → gets a **Production CSID**.
+- The compliance test needs **3 documents** per invoice type the unit declares: invoice, debit note, credit note, standard (B2B, type `1000`) and/or simplified (B2C, type `0100`).
+- A failed or incomplete compliance run means starting again with a new OTP and CSR.
+- **Standard (B2B) invoices are cleared**: sent to ZATCA first, which validates, stamps and returns the XML and QR code, and only then go to the buyer. **Simplified (B2C) invoices are reported**: issued to the customer at once, then sent to ZATCA **within 24 hours**.
+- Calls use **Basic authentication** with the CSID as user and the secret as password, plus the header `accept-version: v2` (V2 is the only valid version). Clearance is `POST /invoices/clearance/single` and reporting is `POST /invoices/reporting/single`. Reporting takes `invoiceHash` and `invoice` (base64 XML); the portal steps also list the invoice UUID. Responses carry `status`, `warnings` and `errors`.
+- Hash, signature and QR rules (Security Standards v1.2): SHA-256; ECDSA, 256-bit (curve secp256k1 in the SDK files); XAdES enveloped signature, level B-B; the hash is taken after removing three parts of the XML (`UBLExtensions`, the `Signature` element, and the `AdditionalDocumentReference` whose ID is `QR`); canonicalisation C14N 1.1.
+- **QR code, 9 tags**: 1 seller, 2 VAT number, 3 timestamp, 4 total with VAT, 5 VAT total, 6 hash, 7 signature, 8 public key, 9 ZATCA's stamp signature (simplified invoices only). We have tags 1 to 5 today.
+- Each invoice needs its own **UUID**, an **invoice counter (ICV)** that is never reused, and the **hash of the previous invoice (PIH)**. A rejected invoice's UUID and ICV are not reused. The first invoice's previous hash comes from the SDK's `Data/PIH/pih.txt`.
+- Type codes: `388` invoice, `383` debit note, `381` credit note; subtype `0100000` standard, `0200000` simplified. Credit and debit notes must state a reason and refer to the original invoice.
+- Sandbox rule: every VAT number needs its own test CSID, and the number in the CSR, the XML and the QR must match (dummy numbers are fine).
+
+## 1a. Sandbox API contract (verified from the Swagger PDFs)
+
+Base URL (sandbox): `https://gw-fatoora.zatca.gov.sa/e-invoicing/developer-portal`. All calls send `Accept-Version: V2`; `Accept-Language: en|ar` is optional. Calls after onboarding use HTTP Basic auth: user = `binarySecurityToken`, password = `secret`.
+
+| Step | Call | Auth | Request | Response |
+|---|---|---|---|---|
+| Compliance CSID | `POST /compliance`, header `OTP` | none | `{"csr": base64}` | `requestID`, `dispositionMessage` ("ISSUED"), `binarySecurityToken`, `secret` |
+| Compliance check | `POST /compliance/invoices` | compliance CSID + secret | `{"invoiceHash", "uuid", "invoice": base64 XML}` | `validationResults` (info, warning, error messages, status PASS/WARNING/ERROR), `reportingStatus` or `clearanceStatus` |
+| Production CSID | `POST /production/csids` | compliance CSID + secret | `{"compliance_request_id": "<requestID>"}` | same shape as compliance CSID response (new `binarySecurityToken`, `secret`) |
+| Renewal | `PATCH /production/csids`, header `OTP` | current production CSID | `{"csr": base64}` | new certificate |
+| Clearance (B2B) | `POST /invoices/clearance/single`, header `Clearance-Status: 1` | production CSID | `{"invoiceHash", "uuid", "invoice"}` | `clearanceStatus` CLEARED / NOT_CLEARED, `clearedInvoice` (ZATCA-stamped XML, base64), `validationResults` |
+| Reporting (B2C) | `POST /invoices/reporting/single`, header `Clearance-Status: 1` | production CSID | same | `reportingStatus` "REPORTED", `validationResults` |
+
+Status codes: 200 OK; 202 accepted with warnings (still cleared or reported); 208 hash already submitted; 303 returned when clearance is switched off for the taxpayer (use reporting instead); 400 validation errors (the error list names the rule, e.g. `BR-KSA-14`); 401 wrong credentials; 406 not acceptable; 500 server error.
+
+The sandbox's production CSID call fails until the compliance documents have been sent (the manual says this can be tested with a special input). The `binarySecurityToken` is a base64 certificate that has to be decoded before use in the XML signature.
+
+CSR fields (Developer Portal Manual 5.3): common name, EGS serial number in the form `1-<maker>|2-<model>|3-<serial>`, organization identifier (VAT number, 15 digits starting and ending with 3), organization unit (branch name), organization name, country (2 letters), invoice type map `TSCZ` (`1100` = standard and simplified; `1000`, `0100`), location, industry. Keys: ECDSA on curve secp256k1, signature SHA-256.
+
+## 2. What the ERP has and lacks (checked in the code)
+
+| Needed by ZATCA | In the ERP today |
+|---|---|
+| Seller VAT number and name | VAT number in company settings; name yes |
+| Seller address, commercial registration number | **Missing** |
+| Buyer VAT number and structured address (B2B) | **Missing.** Partners have one free-text address and no VAT number |
+| B2B or B2C per customer | **Missing** |
+| Invoice lines | Invoices keep totals only; lines come from the sales order |
+| Credit note lines | Not stored; derived from the original invoice in Step 2 |
+| Issue date and time | Date only |
+| Per-line VAT category (S, Z, E, O) and exemption reasons | Categories exist (migration 18); exemption reason codes to check |
+| UUID, counter, previous hash, stored XML, status | **Missing** |
+| Encrypted keys, certificate and secret | **Missing** |
+| Debit notes | Not built (not needed to start; the compliance test asks for one if we declare the type, see decisions) |
+
+## 3. Plan, in order
+
+**Step 0. Preparation (done).** Swagger pages saved in `docs/zatca/`; SDK installed locally (`docs/zatca/sdk/`, git-ignored; run its `install.sh` once, it rewrites the Windows paths in its config). It validates, hashes, signs and builds the QR offline, and is the checker for our own code.
+
+**Step 1. Data (written, not yet applied to the local database).** Migration `000022`: buyer fields on partners (B2B flag, VAT number or other ID, structured address); `einvoice_units` (one per company: encrypted keys and secrets, counter, last hash); `einvoice_documents` (one per issued invoice or credit note: UUID, counter, hashes, XML, QR, ZATCA's answer, status; kept out of the invoice tables so their audit trail stays small). Seller details (commercial registration and address) live in the company settings and are edited on the Companies admin page; buyers on the partner form. Row-level security on both new tables. Format rules checked on save (15-digit VAT, 4-digit building, 5-digit postal code); "required for ZATCA" checks happen when an invoice is issued, so existing screens keep working. Credit note lines are not stored: the XML step builds them from the original invoice's VAT split.
+
+**Step 2. XML builder.** Turns an invoice or credit note into ZATCA's UBL 2.1 XML. Checked against the SDK validator.
+
+**Step 3. Hash, sign, QR.** Written in PHP (settled: PHP's OpenSSL supports secp256k1, tested here) and compared with the SDK's output on the same invoice. One known risk: PHP has no C14N 1.1, which ZATCA specifies. It is identical to 1.0 for XML without `xml:` attributes, which ours has, but this must be proven against the SDK's hash before anything depends on it. If it can't be matched, only hashing and signing go through the SDK's Java program; the rest stays in Laravel. Hosting is a later question.
+
+**Step 4. Onboarding.** Settings screen: generate CSR, enter OTP, get the compliance CSID, send the 3 test documents, get the production CSID. Developed against the sandbox with a dummy VAT number.
+
+**Step 5. Send.** Cleared invoices (B2B) and reported ones (B2C), through a background queue with retries, so a ZATCA outage never blocks selling. Status shown on each invoice (pending, cleared, reported, rejected with ZATCA's message), a resend action, and a dashboard alert for anything near the 24-hour limit. Cleared invoices lock.
+
+**Step 6. Simulation, then production.** The same code with a different base URL and a real Fatoora portal account and OTP. Plus certificate renewal (it expires) and a documented go-live check.
+
+## 4. Decisions (settled on defaults; change before Step 1 if needed)
+
+1. **Types declared**: standard and simplified invoices plus credit notes. No debit notes yet. If the compliance check insists on a debit note per declared type, add that document type then.
+2. **One e-invoice unit per company**, not per branch.
+3. **B2B**: issued in the ERP at once, sent for clearance in the background, and shown as "pending" until cleared. The invoice cannot be shared or printed as final until ZATCA clears it. B2C: issued at once, reported in the background, well inside 24 hours.
+4. **A cleared or reported invoice is locked.** Corrections are credit notes.
+5. **Hosting** is not decided here; keys and secrets are stored encrypted per company, wherever it runs.
+
+## 5. Risks
+
+- The exact sandbox paths and JSON field names are not in the PDFs (Step 0).
+- XML standard rules are long and strict; most of the effort is in passing ZATCA's validation rules, not in the web calls.
+- Signing bugs show up only as rejections. The SDK is the safety net.
+- The SDK folder contains a sample private key and certificate for testing; it is kept out of git.

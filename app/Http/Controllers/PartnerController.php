@@ -62,8 +62,23 @@ class PartnerController extends Controller
             'email'   => 'nullable|email|max:255',
             'phone'   => 'nullable|string|max:50',
             'address' => 'nullable|string|max:1000',
+            'vat_number'      => ['nullable', 'regex:/^3\d{13}3$/'],
+            'id_scheme'       => 'nullable|in:TIN,CRN,MOM,MLS,700,SAG,NAT,GCC,IQA,PAS,OTH',
+            'id_number'       => 'nullable|alpha_num|max:30',
+            'street'          => 'nullable|string|max:255',
+            'building_number' => ['nullable', 'regex:/^\d{4}$/'],
+            'district'        => 'nullable|string|max:255',
+            'city'            => 'nullable|string|max:255',
+            'postal_code'     => ['nullable', 'regex:/^\d{5}$/'],
+            'country'         => 'nullable|alpha|size:2',
+        ], [
+            'vat_number.regex'      => 'A Saudi VAT number has 15 digits, starting and ending with 3.',
+            'building_number.regex' => 'A Saudi building number has 4 digits.',
+            'postal_code.regex'     => 'A Saudi postal code has 5 digits.',
         ]);
         $data['is_active'] = $request->boolean('is_active');
+        $data['is_business'] = $request->boolean('is_business');
+        $data['country'] = strtoupper($data['country'] ?? 'SA');
 
         return $data;
     }

@@ -170,6 +170,7 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     // Administration
     Route::get('companies', [CompanyController::class, 'index'])->name('companies.index')->middleware('can:user.manage');
     Route::post('companies', [CompanyController::class, 'store'])->name('companies.store')->middleware('can:user.manage');
+    Route::put('companies/{company}/seller', [CompanyController::class, 'seller'])->name('companies.seller')->middleware('can:user.manage');
     Route::put('companies/{company}/tax', [CompanyController::class, 'tax'])->name('companies.tax')->middleware('can:user.manage');
     Route::put('companies/{company}/users', [CompanyController::class, 'access'])->name('companies.access')->middleware('can:user.manage');
     Route::resource('users', UserController::class)->except(['show', 'destroy'])->middleware('can:user.manage');
