@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Zatca\Einvoicing;
 use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -98,6 +99,7 @@ class InvoiceService
 
             $invoice->credited = Money::add($invoice->credited, $total);
             $invoice->settle();
+            Einvoicing::queue($note);
 
             return $note;
         });
@@ -121,6 +123,11 @@ class InvoiceService
             if ($invoice->status !== 'posted') {
                 throw new DomainException("{$invoice->number} is {$invoice->status} and cannot be voided.");
             }
+            $e = $invoice->einvoice;
+            if ($e && ($e->icv !== null && $e->status !== 'rejected')) {
+                throw new DomainException('This invoice has been signed for ZATCA and cannot be voided. Issue a credit note instead.');
+            }
+            $e?->delete();   // never sent (blocked, waiting or rejected): nothing to keep
 
             foreach ($this->accounting->activeEntriesFor($invoice) as $entry) {
                 $this->accounting->reverse($entry, "Void {$invoice->number}");

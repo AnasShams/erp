@@ -6,6 +6,7 @@ table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:6px 8px;bo
 .top{display:flex;justify-content:space-between}h1{margin:0 0 4px}.tot td{border:0;padding:2px 8px}@media print{.no-print{display:none}}
 </style></head><body>
 <p class="no-print"><button onclick="window.print()">Print / save as PDF</button> <a href="{{ route('invoices.show', $invoice) }}">Back</a></p>
+@if (! empty($notice))<p style="border:2px solid #b45309;padding:8px;color:#b45309"><strong>{{ $notice }}</strong></p>@endif
 <div class="top">
     <div><h1>{{ $invoice->type === 'customer' ? ((float) $invoice->tax > 0 ? 'Tax invoice' : 'Invoice') : 'Vendor bill' }} {{ $invoice->number }}</h1>
         Date {{ $invoice->invoice_date->format('Y-m-d') }}@if ($invoice->due_date), due {{ $invoice->due_date->format('Y-m-d') }}@endif</div>

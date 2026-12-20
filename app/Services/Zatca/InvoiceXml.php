@@ -54,8 +54,8 @@ class InvoiceXml
         foreach ($lines as $l) {
             $net[$l['cat']] = Money::add($net[$l['cat']], $l['net']);
         }
-        if (Money::cmp($net['S'], 0) > 0 && Money::cmp($rate, 0) <= 0) {
-            throw new DomainException('This document has standard-rated lines but no VAT rate.');
+        if (Money::cmp($net['S'], 0) > 0 && ! in_array($rate, ['5.00', '15.00'], true)) {
+            throw new DomainException("ZATCA accepts only 5% or 15% as the standard VAT rate; this document uses {$rate}%.");
         }
         $tax = $doc->tax;
         $sub = Money::add($net['S'], Money::add($net['Z'], $net['E']));

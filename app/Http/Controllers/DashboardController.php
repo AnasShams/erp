@@ -21,7 +21,12 @@ class DashboardController extends Controller
             ->filter(fn ($p) => (float) $p->on_hand <= (float) $p->reorder_level)
             ->values();
 
+        $open = \App\Models\EinvoiceDocument::whereNotIn('status', ['cleared', 'reported']);
+        $einvoiceOpen = (clone $open)->count();
+        $einvoiceLate = (clone $open)->where('issued_at', '<', now()->subHours(20))->count();   // ZATCA allows 24 hours to report a simplified invoice
+
         return view('dashboard', [
+            'einvoiceOpen' => $einvoiceOpen, 'einvoiceLate' => $einvoiceLate,
             'productCount'  => Product::count(),
             'partnerCount'  => Partner::count(),
             'openSales'     => SalesOrder::whereIn('status', ['draft', 'confirmed', 'delivered'])->count(),

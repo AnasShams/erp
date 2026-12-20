@@ -29,7 +29,7 @@ class InvoiceController extends Controller
     {
         abort_unless(in_array($invoice->type, $this->visibleTypes(), true), 403);
 
-        $invoice->load(['partner', 'payments', 'salesOrder', 'purchaseOrder', 'creditNotes']);
+        $invoice->load(['partner', 'payments', 'salesOrder', 'purchaseOrder', 'creditNotes', 'einvoice']);
 
         return view('invoices.show', compact('invoice'));
     }
@@ -74,7 +74,20 @@ class InvoiceController extends Controller
             ? \App\Support\ZatcaQr::svg(\App\Support\ZatcaQr::payload($company->name, $vatNo, $invoice->created_at->utc()->format('Y-m-d\\TH:i:s\\Z'), (string) $invoice->total, (string) $invoice->tax))
             : null;
 
-        return view('invoices.print', ['invoice' => $invoice, 'lines' => $lines, 'company' => $company, 'qr' => $qr]);
+        $notice = null;
+        if ($e = $invoice->einvoice) {
+            // The ZATCA code replaces the old five-field one. For a cleared invoice it is the one ZATCA stamped.
+            $source = $e->cleared_xml ?: $e->xml;
+            $qr = $source && preg_match('#<cbc:ID>QR</cbc:ID>.*?<cbc:EmbeddedDocumentBinaryObject[^>]*>(.*?)</#s', $source, $m) ? \App\Support\ZatcaQr::svg(trim($m[1])) : null;
+            $standard = $e->xml && preg_match('/InvoiceTypeCode name="01/', $e->xml);
+            if (! in_array($e->status, ['cleared', 'reported'], true)) {
+                $notice = $standard || in_array($e->status, ['blocked', 'rejected'], true)
+                    ? 'Not accepted by ZATCA yet. This is not a valid tax invoice until it is: do not give it to the customer.' : null;
+                $qr = $standard ? null : $qr;
+            }
+        }
+
+        return view('invoices.print', ['invoice' => $invoice, 'lines' => $lines, 'company' => $company, 'qr' => $qr, 'notice' => $notice]);
     }
 
     public function credit(Request $request, Invoice $invoice, InvoiceService $service)

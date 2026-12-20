@@ -17,6 +17,28 @@ class Gateway
 
     public function __construct(private string $environment) {}
 
+    /** @return array<int,string> ZATCA's validation messages as one line each */
+    public static function messages(array $validationResults): array
+    {
+        $out = [];
+        foreach (['errorMessages' => 'Error', 'warningMessages' => 'Warning', 'infoMessages' => 'Info'] as $k => $label) {
+            foreach ($validationResults[$k] ?? [] as $m) {
+                $out[] = "{$label} [".($m['code'] ?? '?').'] '.($m['message'] ?? '');
+            }
+        }
+
+        return $out;
+    }
+
+    /** Short text for an answer that is not a plain success. @param array{status:int, body:array} $r */
+    public static function reason(array $r): string
+    {
+        $b = $r['body'];
+        $text = $b['message'] ?? $b['dispositionMessage'] ?? $b['error'] ?? (isset($b['errors']) ? json_encode($b['errors']) : null);
+
+        return 'HTTP '.$r['status'].($text ? ': '.\Illuminate\Support\Str::limit((string) $text, 300) : '');
+    }
+
     /** @param array{string,string}|null $auth certificate token and secret (HTTP Basic) @return array{status:int, body:array} */
     public function call(string $method, string $path, array $body, array $headers = [], ?array $auth = null): array
     {

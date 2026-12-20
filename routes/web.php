@@ -174,6 +174,8 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     Route::get('einvoice', [EinvoiceController::class, 'show'])->name('einvoice.show')->middleware('can:user.manage');
     Route::post('einvoice/begin', [EinvoiceController::class, 'begin'])->name('einvoice.begin')->middleware('can:user.manage');
     Route::post('einvoice/check', [EinvoiceController::class, 'check'])->name('einvoice.check')->middleware('can:user.manage');
+    Route::post('einvoice/send', [EinvoiceController::class, 'send'])->name('einvoice.send')->middleware('can:user.manage');
+    Route::post('einvoice/documents/{document}/retry', [EinvoiceController::class, 'retry'])->name('einvoice.retry')->middleware('can:invoice.void');
     Route::post('einvoice/complete', [EinvoiceController::class, 'complete'])->name('einvoice.complete')->middleware('can:user.manage');
     Route::put('companies/{company}/seller', [CompanyController::class, 'seller'])->name('companies.seller')->middleware('can:user.manage');
     Route::put('companies/{company}/tax', [CompanyController::class, 'tax'])->name('companies.tax')->middleware('can:user.manage');

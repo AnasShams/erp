@@ -13,6 +13,23 @@
     @endif
 </div>
 
+@if($unit && $unit->status === 'active')
+<div class="card">
+    <h2>Documents</h2>
+    <p class="muted">{{ $sent }} accepted by ZATCA. @if($attention->isEmpty())Nothing is waiting.@else {{ $attention->count() }} not yet accepted:@endif</p>
+    @if($attention->isNotEmpty())
+    <table><thead><tr><th>Document</th><th>Status</th><th>Messages</th><th></th></tr></thead><tbody>
+    @foreach($attention as $d)
+        <tr><td>{{ $d->subject?->number }}</td><td>@include('partials.status', ['status' => $d->status])</td>
+            <td>@foreach(($d->response['messages'] ?? []) as $m)<div>{{ $m }}</div>@endforeach</td>
+            <td><form method="POST" action="{{ route('einvoice.retry', $d) }}">@csrf<button class="btn ghost sm" type="submit">Send again</button></form></td></tr>
+    @endforeach
+    </tbody></table>
+    <form method="POST" action="{{ route('einvoice.send') }}">@csrf<p class="actions"><button class="btn" type="submit">Send waiting documents now</button></p></form>
+    @endif
+</div>
+@endif
+
 @if(!$unit || $unit->status !== 'active')
 <form class="card form" method="POST" action="{{ route('einvoice.begin') }}" autocomplete="off">
     @csrf

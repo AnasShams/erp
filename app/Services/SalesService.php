@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Zatca\Einvoicing;
 use App\Models\Invoice;
 use App\Models\SalesOrder;
 use App\Support\Money;
@@ -125,6 +126,7 @@ class SalesService
             ], $invoice);
 
             $order->update(['status' => 'invoiced']);
+            Einvoicing::queue($invoice);
 
             return $invoice;
         });

@@ -42,7 +42,7 @@ class Onboarding
 
         $r = (new Gateway($environment))->call('POST', '/compliance', ['csr' => base64_encode($pair['csr'])], ['OTP' => $otp]);
         if ($r['status'] !== 200 || empty($r['body']['binarySecurityToken'])) {
-            throw new DomainException('ZATCA refused the request: '.$this->reason($r));
+            throw new DomainException('ZATCA refused the request: '.Gateway::reason($r));
         }
 
         $unit->forceFill([
@@ -83,7 +83,7 @@ class Onboarding
                 $r = $gateway->call('POST', '/compliance/invoices', ['invoiceHash' => $signed['hash'], 'uuid' => $uuid, 'invoice' => base64_encode($signed['xml'])],
                     [], [$unit->compliance_certificate, $unit->compliance_secret]);
                 $v = $r['body']['validationResults'] ?? [];
-                $results[] = ['label' => $label, 'status' => $v['status'] ?? 'HTTP '.$r['status'], 'messages' => $this->messages($v) ?: [$this->reason($r)]];
+                $results[] = ['label' => $label, 'status' => $v['status'] ?? 'HTTP '.$r['status'], 'messages' => Gateway::messages($v) ?: [Gateway::reason($r)]];
             }
         } finally {
             DB::rollBack();
@@ -98,7 +98,7 @@ class Onboarding
         $r = (new Gateway($unit->environment))->call('POST', '/production/csids', ['compliance_request_id' => $unit->compliance_request_id],
             [], [$unit->compliance_certificate, $unit->compliance_secret]);
         if ($r['status'] !== 200 || empty($r['body']['binarySecurityToken'])) {
-            throw new DomainException('ZATCA did not issue the production certificate: '.$this->reason($r));
+            throw new DomainException('ZATCA did not issue the production certificate: '.Gateway::reason($r));
         }
         $unit->forceFill(['production_certificate' => $r['body']['binarySecurityToken'], 'production_secret' => $r['body']['secret'], 'status' => 'active'])->save();
 
@@ -133,26 +133,5 @@ class Onboarding
         $simplified = $invoice($retail);
 
         return ['Standard tax invoice' => $standard, 'Standard credit note' => $credit($standard), 'Simplified tax invoice' => $simplified, 'Simplified credit note' => $credit($simplified)];
-    }
-
-    /** @return array<int,string> */
-    private function messages(array $v): array
-    {
-        $out = [];
-        foreach (['errorMessages' => 'Error', 'warningMessages' => 'Warning', 'infoMessages' => 'Info'] as $k => $label) {
-            foreach ($v[$k] ?? [] as $m) {
-                $out[] = "{$label} [".($m['code'] ?? '?').'] '.($m['message'] ?? '');
-            }
-        }
-
-        return $out;
-    }
-
-    private function reason(array $r): string
-    {
-        $b = $r['body'];
-        $text = $b['message'] ?? $b['dispositionMessage'] ?? $b['error'] ?? (isset($b['errors']) ? json_encode($b['errors']) : null);
-
-        return 'HTTP '.$r['status'].($text ? ': '.Str::limit((string) $text, 300) : '');
     }
 }

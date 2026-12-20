@@ -14,6 +14,11 @@ class CreditNote extends Model
 
     protected $casts = ['credit_date' => 'date', 'subtotal' => 'decimal:2', 'tax' => 'decimal:2', 'total' => 'decimal:2'];
 
+    public function einvoice()
+    {
+        return $this->morphOne(EinvoiceDocument::class, 'subject');
+    }
+
     public function invoice()
     {
         return $this->belongsTo(Invoice::class);

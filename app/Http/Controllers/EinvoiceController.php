@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Company;
+use App\Models\EinvoiceDocument;
 use App\Models\EinvoiceUnit;
+use App\Services\Zatca\Einvoicing;
 use App\Services\Zatca\Onboarding;
 use App\Support\Tenant;
 use DomainException;
@@ -26,7 +28,9 @@ class EinvoiceController extends Controller
             }
         }
 
-        return view('einvoice.show', ['company' => $company, 'unit' => EinvoiceUnit::first(), 'missing' => $missing]);
+        return view('einvoice.show', ['company' => $company, 'unit' => EinvoiceUnit::first(), 'missing' => $missing,
+            'attention' => EinvoiceDocument::whereNotIn('status', ['cleared', 'reported'])->with('subject')->orderBy('created_at')->get(),
+            'sent' => EinvoiceDocument::whereIn('status', ['cleared', 'reported'])->count()]);
     }
 
     public function begin(Request $request, Onboarding $onboarding)
@@ -46,6 +50,17 @@ class EinvoiceController extends Controller
         }
 
         return back()->with('results', $results);
+    }
+
+    /** Sends everything waiting, now. */
+    public function send(Einvoicing $einvoicing)
+    {
+        return $this->run(fn () => $einvoicing->process(), 'Waiting documents were sent to ZATCA. See the list below for what is still open.');
+    }
+
+    public function retry(EinvoiceDocument $document, Einvoicing $einvoicing)
+    {
+        return $this->run(fn () => $einvoicing->retry($document), 'Queued again. It will be sent in a moment.');
     }
 
     public function complete(Onboarding $onboarding)

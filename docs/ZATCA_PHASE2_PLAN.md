@@ -87,7 +87,15 @@ First real sandbox run (2026-12-21), the compliance check:
 - BR-KSA-F-13 (warning): the seller's commercial registration number must be 10 digits; now enforced on the form.
 - QR errors on simplified documents: fixed by the layout above. Second run: both standard documents PASS. The `invoiceTimeStamp_QRCODE_INVALID` warning on simplified documents came from writing UTC clock time as the issue time; per XML standard 7 / BR-KSA-70 an issue time without a zone suffix is Saudi local time, so the XML now carries Riyadh time and the QR converts it to UTC. Confirm on the next run.
 
-**Step 5. Send.** Cleared invoices (B2B) and reported ones (B2C), through a background queue with retries, so a ZATCA outage never blocks selling. Status shown on each invoice (pending, cleared, reported, rejected with ZATCA's message), a resend action, and a dashboard alert for anything near the 24-hour limit. Cleared invoices lock.
+**Step 5. Send (built, tested with faked ZATCA answers; not yet run against the sandbox).** `Zatca\Einvoicing`:
+- Every customer invoice and credit note of a registered company is queued when it is made (`einvoice_documents`, status `pending`). Nothing is queued for a company without an active unit.
+- After the page is sent, `process()` signs each waiting document with the next counter number and the previous hash (under a row lock, so numbers are never reused or skipped), then sends it: standard documents to clearance (ZATCA's stamped copy is kept), simplified ones to reporting. Everything goes out in order.
+- Statuses: `pending` (waiting, or ZATCA unreachable: retried, the same signed document is resent), `blocked` (cannot be built: missing buyer or seller data, or a VAT rate other than 5% or 15%; no counter number used; fix the data and send again), `cleared` / `reported`, `rejected` (ZATCA's messages are shown; sending again builds a new document with a new number).
+- A signed invoice cannot be voided (issue a credit note); one that was never signed or was rejected can.
+- Screens: status and a "Send again" button on each invoice; a documents list with "Send waiting documents now" on Settings > E-invoicing; a dashboard warning (red after 20 hours, ZATCA's limit is 24); the print shows ZATCA's QR code, and a warning until a standard invoice is cleared.
+- `php artisan einvoice:send-pending` sends everything waiting for all companies. **Needs to run every few minutes** (a scheduler or cron job) once hosting is chosen; until then only new activity and the manual button trigger sending.
+- shortcut: sending runs after the response in the same request. On a host where the browser waits for the whole script (plain Apache module), a ZATCA outage can delay that one page by up to 30 seconds. A real queue worker fixes it.
+- Not done: debit notes, a "reporting within 24 hours" hard stop, per-line exemption reasons, showing credit note status on the credit note itself.
 
 **Step 6. Simulation, then production.** The same code with a different base URL and a real Fatoora portal account and OTP. Plus certificate renewal (it expires) and a documented go-live check.
 

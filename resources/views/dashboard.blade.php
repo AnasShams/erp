@@ -2,6 +2,9 @@
 @section('title', 'Dashboard')
 @section('content')
 <h1>Dashboard</h1>
+@if (($einvoiceOpen ?? 0) > 0 && auth()->user()->can('user.manage'))
+    <div class="flash {{ $einvoiceLate > 0 ? 'error' : '' }}">{{ $einvoiceOpen }} e-invoice(s) not yet accepted by ZATCA{{ $einvoiceLate > 0 ? ', '.$einvoiceLate.' of them waiting more than 20 hours (the limit is 24)' : '' }}. <a href="{{ route('einvoice.show') }}">Open E-invoicing</a></div>
+@endif
 <div class="grid">
     <div class="stat"><div class="n">{{ $productCount }}</div><div class="l">Products</div></div>
     <div class="stat"><div class="n">{{ $partnerCount }}</div><div class="l">Customers & suppliers</div></div>

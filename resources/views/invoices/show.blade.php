@@ -26,6 +26,18 @@
         </dl>
     </div>
 
+    @if ($invoice->einvoice)
+    @php $e = $invoice->einvoice; @endphp
+    <div class="card">
+        <h2>ZATCA e-invoice</h2>
+        <p>@include('partials.status', ['status' => $e->status]) @if ($e->icv)<span class="muted">counter {{ $e->icv }}</span>@endif</p>
+        @foreach (($e->response['messages'] ?? []) as $m)<div class="muted">{{ $m }}</div>@endforeach
+        @if (in_array($e->status, ['pending', 'blocked', 'rejected'], true) && auth()->user()->can('invoice.void'))
+            <form method="POST" action="{{ route('einvoice.retry', $e) }}">@csrf<button class="btn ghost sm" type="submit">Send again</button></form>
+        @endif
+    </div>
+    @endif
+
     @if ($invoice->status === 'posted' && auth()->user()->can('invoice.pay'))
     <div class="card">
         <h2>{{ $invoice->type === 'customer' ? 'Register payment received' : 'Register payment made' }}</h2>

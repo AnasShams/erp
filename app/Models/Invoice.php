@@ -26,6 +26,11 @@ class Invoice extends Model
         'credited'     => 'decimal:2',
     ];
 
+    public function einvoice()
+    {
+        return $this->morphOne(EinvoiceDocument::class, 'subject');
+    }
+
     public function partner()
     {
         return $this->belongsTo(Partner::class);
