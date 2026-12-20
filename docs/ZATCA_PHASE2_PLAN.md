@@ -71,7 +71,7 @@ CSR fields (Developer Portal Manual 5.3): common name, EGS serial number in the 
 - Run the SDK on **Java 17** (the script picks it): the SDK is built for it.
 
 Open for Step 4 (the sandbox decides):
-- **QR tags 7 to 9: settled by the real sandbox.** The gateway wants the Security Standard's layout (7 signature, 8 public key, 9 CA stamp, simplified only) and rejected the SDK's own (7 public key, 8 and 9 = R and S). The SDK is out of date on this; the code uses the standard's layout only. The SDK validator will now flag the QR; ignore that.
+- **QR tags 7 to 9: settled by the real sandbox.** The gateway wants the Security Standard's layout (7 signature, 8 public key, 9 CA stamp, simplified only) and rejected the SDK's own (7 public key, 8 and 9 = R and S). The SDK is out of date on this; the code uses the standard's layout only. Tag 7 is the signature as base64 **text** (guideline 6.2 shows `4d 45 55 43` = "MEUC"); tags 8 and 9 are raw DER bytes. The SDK validator will now flag the QR; ignore that.
 - The SDK's signature check fails on simplified invoices even for its **own** output (its sample certificate expired in 2024); ours verifies with OpenSSL. Recheck with our sandbox certificate.
 - Standard invoices get a QR too, but ZATCA replaces it when it clears them.
 

@@ -57,7 +57,7 @@ class EinvoiceSignerTest extends TestCase
         $this->assertSame(44, strlen($r['hash']));
         $t = $this->tags($r['qr']);
         $this->assertSame(['Demo & Co', '399999999900003', '2026-12-21T10:00:00Z', '115.00', '15.00', $r['hash']], [$t[1], $t[2], $t[3], $t[4], $t[5], $t[6]]);
-        $this->assertSame("\x30", $t[7][0]);                        // DER signature
+        $this->assertSame(preg_match('#<ds:SignatureValue>(.*?)</ds:SignatureValue>#', $r['xml'], $m) ? $m[1] : null, $t[7]);   // signature as base64 text
         $this->assertSame(88, strlen($t[8]));                       // public key
         $this->assertStringContainsString('>'.$r['qr'].'<', $r['xml']);
         $this->assertStringContainsString('<xades:SigningTime>2026-12-21T07:00:00Z</xades:SigningTime>', $r['xml']);

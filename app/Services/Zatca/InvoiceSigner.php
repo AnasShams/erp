@@ -210,7 +210,8 @@ XML;
             6 => $hash,
         ];
         // Tags 7 to 9 as the Security Standard says and ZATCA's gateway checks (the SDK's own layout is rejected by the gateway).
-        $f += [7 => $signature, 8 => $cert['publicKey']];
+        // Tag 7 is the signature as base64 text, exactly as in ds:SignatureValue (guideline 6.2); tags 8 and 9 are raw DER bytes.
+        $f += [7 => base64_encode($signature), 8 => $cert['publicKey']];
         if (str_starts_with($x->evaluate('string(//cbc:InvoiceTypeCode/@name)'), '02')) {
             $f[9] = $cert['stamp'];    // simplified invoices only
         }
