@@ -3,6 +3,7 @@
 namespace App\Services\Zatca;
 
 use App\Support\ZatcaQr;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use DOMDocument;
 use DOMXPath;
@@ -204,7 +205,7 @@ XML;
         $f = [
             1 => $x->evaluate('string(//cac:AccountingSupplierParty//cac:PartyLegalEntity/cbc:RegistrationName)'),
             2 => $x->evaluate('string(//cac:AccountingSupplierParty//cac:PartyTaxScheme/cbc:CompanyID)'),
-            3 => $x->evaluate('string(/i:Invoice/cbc:IssueDate)').'T'.$x->evaluate('string(/i:Invoice/cbc:IssueTime)').'Z',
+            3 => $this->utc($x->evaluate('string(/i:Invoice/cbc:IssueDate)'), $x->evaluate('string(/i:Invoice/cbc:IssueTime)')),
             4 => $x->evaluate('string(//cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount)'),
             5 => $x->evaluate('string((/i:Invoice/cac:TaxTotal)[1]/cbc:TaxAmount)'),
             6 => $hash,
@@ -217,6 +218,14 @@ XML;
         }
 
         return ZatcaQr::tlv($f);
+    }
+
+    /** The issue moment as the QR code wants it: UTC with a Z. An issue time without a zone suffix is Saudi local time. */
+    private function utc(string $date, string $time): string
+    {
+        $t = str_ends_with($time, 'Z') ? Carbon::parse($date.' '.rtrim($time, 'Z'), 'UTC') : Carbon::parse($date.' '.$time, 'Asia/Riyadh');
+
+        return $t->utc()->format('Y-m-d\TH:i:s\Z');
     }
 
     private function extensions(string $hash, string $propsDigest, string $signature, string $cert, string $props): string

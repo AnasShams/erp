@@ -63,6 +63,8 @@ class InvoiceXml
 
         $code = $credit ? '381' : '388';
         $type = $business ? '0100000' : '0200000';
+        // Issue date and time are Saudi local time (no zone suffix, XML standard 7 and BR-KSA-70); the QR code carries the same moment in UTC.
+        $issuedAt = $issuedAt->copy()->setTimezone('Asia/Riyadh');
         $date = $issuedAt->format('Y-m-d');
         $x = fn (string $v) => htmlspecialchars($v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
         $amt = fn (string $v) => '<cbc:%s currencyID="SAR">'.Money::round($v).'</cbc:%s>';

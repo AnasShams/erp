@@ -159,4 +159,13 @@ class EinvoiceXmlTest extends TestCase
         $this->expectException(DomainException::class);
         $this->build($bill);
     }
+
+    public function test_issue_date_and_time_are_saudi_local_time(): void
+    {
+        $invoice = $this->invoice($this->business(), [['MOU-001', 1, 100]]);
+        $x = $this->xpath((new InvoiceXml)->build($invoice, '8d487816-70b8-4ade-a618-9d620b73814a', 1, self::PIH, \Carbon\Carbon::parse('2026-12-21 22:30:00', 'UTC')));
+
+        $this->assertSame('2026-12-22', $x->evaluate('string(/i:Invoice/cbc:IssueDate)'));   // already the next day in Riyadh
+        $this->assertSame('01:30:00', $x->evaluate('string(/i:Invoice/cbc:IssueTime)'));
+    }
 }

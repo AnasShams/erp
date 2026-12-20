@@ -85,7 +85,7 @@ First real sandbox run (2026-12-21), the compliance check:
 - Accepted: XSD, certificate request and template name, hash, signature, previous-invoice hash, document structure. No complaint about a missing debit note (so far; the production certificate call may still).
 - BR-KSA-84: the standard rate must be 5% or 15%. The samples now always use 15%. **Real invoices still use the company's own rate**; add a check that refuses any other rate before the first real invoice is sent (Step 5).
 - BR-KSA-F-13 (warning): the seller's commercial registration number must be 10 digits; now enforced on the form.
-- QR errors on simplified documents: fixed by the layout above. Still open: warning `invoiceTimeStamp_QRCODE_INVALID` (QR time differs from the invoice issue time); look at it after the next run.
+- QR errors on simplified documents: fixed by the layout above. Second run: both standard documents PASS. The `invoiceTimeStamp_QRCODE_INVALID` warning on simplified documents came from writing UTC clock time as the issue time; per XML standard 7 / BR-KSA-70 an issue time without a zone suffix is Saudi local time, so the XML now carries Riyadh time and the QR converts it to UTC. Confirm on the next run.
 
 **Step 5. Send.** Cleared invoices (B2B) and reported ones (B2C), through a background queue with retries, so a ZATCA outage never blocks selling. Status shown on each invoice (pending, cleared, reported, rejected with ZATCA's message), a resend action, and a dashboard alert for anything near the 24-hour limit. Cleared invoices lock.
 
