@@ -42,7 +42,7 @@
         @php $seller = $company->settings['seller'] ?? []; @endphp
         <fieldset>
             <legend>{{ $company->name }}: seller details for e-invoices</legend>
-            <label>Commercial registration number</label><input name="crn" value="{{ $seller['crn'] ?? '' }}">
+            <label>Commercial registration number (10 digits)</label><input name="crn" value="{{ $seller['crn'] ?? '' }}">
             <div class="row">
                 <div><label>Street</label><input name="street" value="{{ $seller['street'] ?? '' }}"></div>
                 <div><label>Building number (4 digits)</label><input name="building_number" value="{{ $seller['building_number'] ?? '' }}" inputmode="numeric"></div>

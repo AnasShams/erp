@@ -57,7 +57,8 @@ class EinvoiceSignerTest extends TestCase
         $this->assertSame(44, strlen($r['hash']));
         $t = $this->tags($r['qr']);
         $this->assertSame(['Demo & Co', '399999999900003', '2026-12-21T10:00:00Z', '115.00', '15.00', $r['hash']], [$t[1], $t[2], $t[3], $t[4], $t[5], $t[6]]);
-        $this->assertSame(88, strlen($t[7]));                       // SDK layout: public key, then R and S
+        $this->assertSame("\x30", $t[7][0]);                        // DER signature
+        $this->assertSame(88, strlen($t[8]));                       // public key
         $this->assertStringContainsString('>'.$r['qr'].'<', $r['xml']);
         $this->assertStringContainsString('<xades:SigningTime>2026-12-21T07:00:00Z</xades:SigningTime>', $r['xml']);
         $this->assertStringContainsString('CN=Test CA', $r['xml']);
@@ -72,17 +73,14 @@ class EinvoiceSignerTest extends TestCase
         $this->assertNotSame([], $s->problems(str_replace('>115.00<', '>1.00<', $xml)));
     }
 
-    public function test_the_other_qr_layout_puts_the_signature_in_tag_7_and_the_stamp_in_tag_9_for_simplified_only(): void
+    public function test_the_ca_stamp_in_tag_9_is_for_simplified_invoices_only(): void
     {
         [$key, $cert] = $this->keys();
         $s = new InvoiceSigner;
-        $s->sdkQrLayout = false;
 
         $simplified = $this->tags($s->sign($this->invoice('0200000'), $key, $cert, now())['qr']);
         $standard = $this->tags($s->sign($this->invoice('0100000'), $key, $cert, now())['qr']);
 
-        $this->assertSame("\x30", $simplified[7][0]);               // DER signature
-        $this->assertSame(88, strlen($simplified[8]));              // public key
         $this->assertArrayHasKey(9, $simplified);
         $this->assertArrayNotHasKey(9, $standard);
     }

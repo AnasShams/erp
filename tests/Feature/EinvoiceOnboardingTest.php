@@ -89,6 +89,7 @@ class EinvoiceOnboardingTest extends TestCase
         Http::fake([self::API.'/compliance' => Http::response($this->csidResponse()), self::API.'/compliance/invoices' => Http::response(
             ['validationResults' => ['status' => 'PASS', 'infoMessages' => [['code' => 'XSD_ZATCA_VALID', 'message' => 'ok']], 'warningMessages' => [], 'errorMessages' => []], 'reportingStatus' => 'REPORTED'])]);
         $this->begin();
+        Company::findOrFail(Tenant::id())->update(['settings' => array_replace_recursive(Company::findOrFail(Tenant::id())->settings, ['vat' => ['rate' => '10']])]);   // not a rate ZATCA accepts
         $invoices = Invoice::count();
 
         $this->post('/einvoice/check')->assertSessionHas('results');
@@ -99,6 +100,8 @@ class EinvoiceOnboardingTest extends TestCase
         Http::assertSentCount(5);
         Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/compliance/invoices') && $r->hasHeader('Authorization')
             && strlen($r['invoiceHash']) === 44 && str_contains(base64_decode($r['invoice']), '<ds:SignatureValue>'));
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/compliance/invoices') && str_contains(base64_decode($r['invoice']), '<cbc:Percent>15.00</cbc:Percent>'));
+        $this->assertSame('10', Company::findOrFail(Tenant::id())->settings['vat']['rate']);   // the company's own rate is untouched
         $this->assertSame($invoices, Invoice::count());
         $this->assertSame(0, \App\Models\Partner::where('name', 'like', 'Sample%')->count());
     }

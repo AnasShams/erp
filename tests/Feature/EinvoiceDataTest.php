@@ -62,4 +62,12 @@ class EinvoiceDataTest extends TestCase
         $this->assertSame('PRIVATE-KEY-TEXT', $unit->fresh()->private_key);
         $this->assertArrayNotHasKey('private_key', $unit->fresh()->toArray());
     }
+
+    public function test_commercial_registration_number_has_ten_digits(): void
+    {
+        $this->actingAs(User::where('role', 'admin')->firstOrFail());
+        $company = Company::findOrFail(Tenant::id());
+
+        $this->put("/companies/{$company->id}/seller", ['crn' => 'ABC123'])->assertSessionHasErrors('crn');
+    }
 }

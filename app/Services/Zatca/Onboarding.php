@@ -70,6 +70,9 @@ class Onboarding
 
         DB::beginTransaction();
         try {
+            // ZATCA only accepts 5% or 15% as the standard rate; the samples use 15% whatever the company's own rate is (rolled back below).
+            $company = Company::findOrFail(Tenant::id());
+            $company->update(['settings' => array_replace_recursive($company->settings ?? [], ['vat' => ['rate' => '15']])]);
             $icv = 0;
             $pih = self::FIRST_HASH;
             foreach ($this->samples() as $label => $doc) {

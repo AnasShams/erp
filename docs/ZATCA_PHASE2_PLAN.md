@@ -71,7 +71,7 @@ CSR fields (Developer Portal Manual 5.3): common name, EGS serial number in the 
 - Run the SDK on **Java 17** (the script picks it): the SDK is built for it.
 
 Open for Step 4 (the sandbox decides):
-- **QR tags 7 to 9.** The SDK writes and accepts: 7 public key, 8 and 9 = R and S of the signature. The 2023 Security Standard says: 7 signature, 8 public key, 9 CA stamp (simplified only), and the SDK's validator rejects that. Both are coded (`InvoiceSigner::$sdkQrLayout`, default SDK). Once the sandbox accepts one, delete the other.
+- **QR tags 7 to 9: settled by the real sandbox.** The gateway wants the Security Standard's layout (7 signature, 8 public key, 9 CA stamp, simplified only) and rejected the SDK's own (7 public key, 8 and 9 = R and S). The SDK is out of date on this; the code uses the standard's layout only. The SDK validator will now flag the QR; ignore that.
 - The SDK's signature check fails on simplified invoices even for its **own** output (its sample certificate expired in 2024); ours verifies with OpenSSL. Recheck with our sandbox certificate.
 - Standard invoices get a QR too, but ZATCA replaces it when it clears them.
 
@@ -81,10 +81,11 @@ Open for Step 4 (the sandbox decides):
 3. **Get production certificate.** Exchanges the compliance request ID for the production certificate; the unit becomes `active`.
 Tested with ZATCA's answers faked (`EinvoiceOnboardingTest`). Needs the company VAT number and seller details first.
 
-Unverified until the first real run (what to look at in ZATCA's answers):
-- The certificate template name in the CSR (`TSTZATCA-Code-Signing` for sandbox, from public guidance, not from our documents).
-- Whether the compliance check wants a **debit note** sample too (we have no debit notes) before it issues the production certificate.
-- The exact shape of ZATCA's error answers (we show HTTP status and message text), and the QR tag layout question from Step 3.
+First real sandbox run (2026-12-21), the compliance check:
+- Accepted: XSD, certificate request and template name, hash, signature, previous-invoice hash, document structure. No complaint about a missing debit note (so far; the production certificate call may still).
+- BR-KSA-84: the standard rate must be 5% or 15%. The samples now always use 15%. **Real invoices still use the company's own rate**; add a check that refuses any other rate before the first real invoice is sent (Step 5).
+- BR-KSA-F-13 (warning): the seller's commercial registration number must be 10 digits; now enforced on the form.
+- QR errors on simplified documents: fixed by the layout above. Still open: warning `invoiceTimeStamp_QRCODE_INVALID` (QR time differs from the invoice issue time); look at it after the next run.
 
 **Step 5. Send.** Cleared invoices (B2B) and reported ones (B2C), through a background queue with retries, so a ZATCA outage never blocks selling. Status shown on each invoice (pending, cleared, reported, rejected with ZATCA's message), a resend action, and a dashboard alert for anything near the 24-hour limit. Cleared invoices lock.
 

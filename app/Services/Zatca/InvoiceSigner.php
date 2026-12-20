@@ -16,13 +16,6 @@ use DomainException;
  */
 class InvoiceSigner
 {
-    /**
-     * QR tags 7 to 9. true (default) = what SDK 3.0.8 writes and its validator accepts: 7 public key, 8 and 9 = R and S of the signature.
-     * false = the wording of the 2023 Security Standard: 7 signature, 8 public key, 9 CA stamp (simplified only); the SDK validator rejects it.
-     * shortcut: not yet known which one the sandbox gateway accepts; step 4 decides, then delete the other.
-     */
-    public bool $sdkQrLayout = true;
-
     private const NS = [
         'i' => 'urn:oasis:names:specification:ubl:schema:xsd:Invoice-2',
         'cac' => 'urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2',
@@ -216,30 +209,13 @@ XML;
             5 => $x->evaluate('string((/i:Invoice/cac:TaxTotal)[1]/cbc:TaxAmount)'),
             6 => $hash,
         ];
-        if ($this->sdkQrLayout) {
-            [$r, $s] = $this->rs($signature);
-            $f += [7 => $cert['publicKey'], 8 => $r, 9 => $s];
-        } else {
-            $f += [7 => $signature, 8 => $cert['publicKey']];
-            if (str_starts_with($x->evaluate('string(//cbc:InvoiceTypeCode/@name)'), '02')) {
-                $f[9] = $cert['stamp'];    // simplified invoices only
-            }
+        // Tags 7 to 9 as the Security Standard says and ZATCA's gateway checks (the SDK's own layout is rejected by the gateway).
+        $f += [7 => $signature, 8 => $cert['publicKey']];
+        if (str_starts_with($x->evaluate('string(//cbc:InvoiceTypeCode/@name)'), '02')) {
+            $f[9] = $cert['stamp'];    // simplified invoices only
         }
 
         return ZatcaQr::tlv($f);
-    }
-
-    /** Splits a DER ECDSA signature into its two numbers, R and S. @return array{string,string} */
-    private function rs(string $der): array
-    {
-        $pos = 3;                                   // 30 len 02
-        $rl = ord($der[$pos++]);
-        $r = substr($der, $pos, $rl);
-        $pos += $rl + 1;                            // skip 02
-        $sl = ord($der[$pos++]);
-        $s = substr($der, $pos, $sl);
-
-        return [$r, $s];   // as in the DER integer, leading 00 included: the SDK compares them as signed numbers
     }
 
     private function extensions(string $hash, string $propsDigest, string $signature, string $cert, string $props): string

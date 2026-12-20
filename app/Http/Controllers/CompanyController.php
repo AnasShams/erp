@@ -38,9 +38,9 @@ class CompanyController extends Controller
     {
         abort_unless($company->organization_id === $request->user()->currentOrganizationId(), 404);
         $data = $request->validate([
-            'crn' => 'nullable|alpha_num|max:30', 'street' => 'nullable|string|max:255', 'building_number' => ['nullable', 'regex:/^\d{4}$/'],
+            'crn' => ['nullable', 'regex:/^\d{10}$/'], 'street' => 'nullable|string|max:255', 'building_number' => ['nullable', 'regex:/^\d{4}$/'],
             'district' => 'nullable|string|max:255', 'city' => 'nullable|string|max:255', 'postal_code' => ['nullable', 'regex:/^\d{5}$/'], 'additional_number' => ['nullable', 'regex:/^\d{4}$/'],
-        ], ['additional_number.regex' => 'The additional number has 4 digits.', 'building_number.regex' => 'A Saudi building number has 4 digits.', 'postal_code.regex' => 'A Saudi postal code has 5 digits.']);
+        ], ['crn.regex' => 'A commercial registration number has 10 digits.', 'additional_number.regex' => 'The additional number has 4 digits.', 'building_number.regex' => 'A Saudi building number has 4 digits.', 'postal_code.regex' => 'A Saudi postal code has 5 digits.']);
 
         $company->update(['settings' => array_replace($company->settings ?? [], ['seller' => $data])]);
 
