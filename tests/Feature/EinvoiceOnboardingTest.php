@@ -117,6 +117,13 @@ class EinvoiceOnboardingTest extends TestCase
 
     public function test_the_screen_opens_and_shows_progress(): void
     {
-        $this->get('/einvoice')->assertOk()->assertSee('Step 1');
+        $this->get('/einvoice')->assertOk()->assertSee('Step 1')->assertDontSee('Still missing');
+    }
+
+    public function test_the_screen_names_what_is_missing(): void
+    {
+        Company::findOrFail(Tenant::id())->update(['settings' => ['vat' => ['rate' => '15', 'number' => null], 'seller' => ['crn' => '1010010000', 'street' => 'Prince Sultan']]]);
+
+        $this->get('/einvoice')->assertSee('Still missing')->assertSee('VAT number, building number, additional number, city, district, postal code');
     }
 }

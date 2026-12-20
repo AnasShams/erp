@@ -16,9 +16,17 @@ class EinvoiceController extends Controller
     {
         $company = Company::findOrFail(Tenant::id());
         $seller = $company->settings['seller'] ?? [];
-        $ready = filled($company->settings['vat']['number'] ?? null) && collect(['crn', 'street', 'building_number', 'additional_number', 'city', 'district', 'postal_code'])->every(fn ($k) => filled($seller[$k] ?? null));
+        $missing = [];
+        if (blank($company->settings['vat']['number'] ?? null)) {
+            $missing[] = 'VAT number';
+        }
+        foreach (['crn' => 'commercial registration number', 'street' => 'street', 'building_number' => 'building number', 'additional_number' => 'additional number', 'city' => 'city', 'district' => 'district', 'postal_code' => 'postal code'] as $k => $label) {
+            if (blank($seller[$k] ?? null)) {
+                $missing[] = $label;
+            }
+        }
 
-        return view('einvoice.show', ['company' => $company, 'unit' => EinvoiceUnit::first(), 'ready' => $ready]);
+        return view('einvoice.show', ['company' => $company, 'unit' => EinvoiceUnit::first(), 'missing' => $missing]);
     }
 
     public function begin(Request $request, Onboarding $onboarding)

@@ -8,9 +8,9 @@
 
 <div class="card">
     <h2>Status: {{ $unit ? ['new' => 'not registered', 'compliance' => 'compliance certificate received', 'active' => 'registered, ready to send'][$unit->status] ?? $unit->status : 'not registered' }}@if($unit) <span class="muted">({{ $unit->environment }})</span>@endif</h2>
-    @unless($ready)
-        <p class="err">Fill in the VAT number and the seller details for {{ $company->name }} under Companies first.</p>
-    @endunless
+    @if($missing)
+        <p class="err">Still missing for {{ $company->name }}: {{ implode(', ', $missing) }}. Fill these in under Companies, in the form for {{ $company->name }} (each company has its own), then reload this page. The company shown here is the one selected at the top of the page.</p>
+    @endif
 </div>
 
 @if(!$unit || $unit->status !== 'active')
@@ -26,7 +26,7 @@
             <div><label for="industry">Industry</label><input id="industry" name="industry" value="{{ old('industry', 'Trading') }}" required></div>
         </div>
     </fieldset>
-    <p class="actions"><button class="btn" type="submit" @disabled(!$ready)>Get compliance certificate</button></p>
+    <p class="actions"><button class="btn" type="submit" @disabled($missing)>Get compliance certificate</button></p>
 </form>
 @endif
 
