@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Services\Zatca;
+
+use DomainException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+
+/** One HTTP call to ZATCA's e-invoicing API. Keeps credentials out of errors and logs. */
+class Gateway
+{
+    private const URLS = [
+        'sandbox' => 'https://gw-fatoora.zatca.gov.sa/e-invoicing/developer-portal',
+        'simulation' => 'https://gw-fatoora.zatca.gov.sa/e-invoicing/simulation',
+        'production' => 'https://gw-fatoora.zatca.gov.sa/e-invoicing/core',
+    ];
+
+    public function __construct(private string $environment) {}
+
+    /** @param array{string,string}|null $auth certificate token and secret (HTTP Basic) @return array{status:int, body:array} */
+    public function call(string $method, string $path, array $body, array $headers = [], ?array $auth = null): array
+    {
+        $req = Http::acceptJson()->withHeaders(['Accept-Version' => 'V2', 'Accept-Language' => 'en'] + $headers)->timeout(30);
+        if ($auth) {
+            $req = $req->withBasicAuth($auth[0], $auth[1]);
+        }
+
+        try {
+            $r = $req->send($method, self::URLS[$this->environment].$path, ['json' => $body]);
+        } catch (ConnectionException) {
+            throw new DomainException('ZATCA could not be reached. Check the internet connection and try again.');
+        }
+
+        return ['status' => $r->status(), 'body' => $r->json() ?? []];
+    }
+}

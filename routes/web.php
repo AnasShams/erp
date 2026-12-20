@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountingController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\BankController;
+use App\Http\Controllers\EinvoiceController;
 use App\Http\Controllers\ClientAccessController;
 use App\Http\Controllers\PeriodController;
 use App\Http\Controllers\SupportController;
@@ -170,6 +171,10 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     // Administration
     Route::get('companies', [CompanyController::class, 'index'])->name('companies.index')->middleware('can:user.manage');
     Route::post('companies', [CompanyController::class, 'store'])->name('companies.store')->middleware('can:user.manage');
+    Route::get('einvoice', [EinvoiceController::class, 'show'])->name('einvoice.show')->middleware('can:user.manage');
+    Route::post('einvoice/begin', [EinvoiceController::class, 'begin'])->name('einvoice.begin')->middleware('can:user.manage');
+    Route::post('einvoice/check', [EinvoiceController::class, 'check'])->name('einvoice.check')->middleware('can:user.manage');
+    Route::post('einvoice/complete', [EinvoiceController::class, 'complete'])->name('einvoice.complete')->middleware('can:user.manage');
     Route::put('companies/{company}/seller', [CompanyController::class, 'seller'])->name('companies.seller')->middleware('can:user.manage');
     Route::put('companies/{company}/tax', [CompanyController::class, 'tax'])->name('companies.tax')->middleware('can:user.manage');
     Route::put('companies/{company}/users', [CompanyController::class, 'access'])->name('companies.access')->middleware('can:user.manage');

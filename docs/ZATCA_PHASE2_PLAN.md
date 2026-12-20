@@ -75,7 +75,16 @@ Open for Step 4 (the sandbox decides):
 - The SDK's signature check fails on simplified invoices even for its **own** output (its sample certificate expired in 2024); ours verifies with OpenSSL. Recheck with our sandbox certificate.
 - Standard invoices get a QR too, but ZATCA replaces it when it clears them.
 
-**Step 4. Onboarding.** Settings screen: generate CSR, enter OTP, get the compliance CSID, send the 3 test documents, get the production CSID. Developed against the sandbox with a dummy VAT number.
+**Step 4. Onboarding (built, not yet run against the real sandbox).** Screen at Settings > E-invoicing (`/einvoice`), three buttons in order:
+1. **Get compliance certificate.** Makes the key and CSR in PHP (`Zatca\Csr`, same structure as the SDK's CSR), sends it with the one-time password from the Fatoora portal (`Zatca\Gateway`), stores the certificate and secret encrypted. The OTP is never stored.
+2. **Run compliance check.** `Zatca\Onboarding::check` makes sample documents (standard and simplified invoice, each with a credit note) inside a database transaction that is rolled back, signs them and sends them to `/compliance/invoices`; the screen lists ZATCA's messages. Nothing reaches the books.
+3. **Get production certificate.** Exchanges the compliance request ID for the production certificate; the unit becomes `active`.
+Tested with ZATCA's answers faked (`EinvoiceOnboardingTest`). Needs the company VAT number and seller details first.
+
+Unverified until the first real run (what to look at in ZATCA's answers):
+- The certificate template name in the CSR (`TSTZATCA-Code-Signing` for sandbox, from public guidance, not from our documents).
+- Whether the compliance check wants a **debit note** sample too (we have no debit notes) before it issues the production certificate.
+- The exact shape of ZATCA's error answers (we show HTTP status and message text), and the QR tag layout question from Step 3.
 
 **Step 5. Send.** Cleared invoices (B2B) and reported ones (B2C), through a background queue with retries, so a ZATCA outage never blocks selling. Status shown on each invoice (pending, cleared, reported, rejected with ZATCA's message), a resend action, and a dashboard alert for anything near the 24-hour limit. Cleared invoices lock.
 
