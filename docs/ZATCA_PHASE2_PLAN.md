@@ -63,7 +63,17 @@ CSR fields (Developer Portal Manual 5.3): common name, EGS serial number in the 
 - Open: (a) a document mixing standard-rated and zero-rated/exempt lines fails SDK rule BR-S-10, which looks over-broad (it fires on any reason code anywhere once any standard-rated line exists); the real sandbox decides in Step 4. (b) The SDK's signature check fails on simplified invoices signed with its bundled sample certificate (expired April 2024, other VAT number); recheck in Step 3/4 with our own sandbox certificate.
 - Known limits: one default reason code for zero-rated and one for exempt lines (`config/erp.php`), credit notes are one line per VAT category, issue time uses the application's time zone.
 
-**Step 3. Hash, sign, QR.** Written in PHP (settled: PHP's OpenSSL supports secp256k1, tested here) and compared with the SDK's output on the same invoice. One known risk: PHP has no C14N 1.1, which ZATCA specifies. It is identical to 1.0 for XML without `xml:` attributes, which ours has, but this must be proven against the SDK's hash before anything depends on it. If it can't be matched, only hashing and signing go through the SDK's Java program; the rest stays in Laravel. Hosting is a later question.
+**Step 3. Hash, sign, QR (done).** `App\Services\Zatca\InvoiceSigner`, all in PHP, no Java needed at run time. Proven against the SDK on the same invoices: identical invoice hash (so PHP's C14N 1.0 is enough), identical certificate digest, issuer name and serial. What the SDK taught us, now in the code:
+- The signature is ECDSA/SHA-256 over the **raw 32 byte invoice hash**.
+- The certificate digest and the signed-properties digest are **base64 of the hex text** of the SHA-256.
+- The signed properties are hashed as a fixed text (exact indentation, `ds` declared on every `ds` element, `DigestMethod` self-closed), not as canonical XML.
+- `problems()` re-checks a signed invoice on its own (hash, signature against the embedded certificate, both digests); a test runs it on an SDK-signed invoice kept in `tests/Fixtures/zatca/`.
+- Run the SDK on **Java 17** (the script picks it): the SDK is built for it.
+
+Open for Step 4 (the sandbox decides):
+- **QR tags 7 to 9.** The SDK writes and accepts: 7 public key, 8 and 9 = R and S of the signature. The 2023 Security Standard says: 7 signature, 8 public key, 9 CA stamp (simplified only), and the SDK's validator rejects that. Both are coded (`InvoiceSigner::$sdkQrLayout`, default SDK). Once the sandbox accepts one, delete the other.
+- The SDK's signature check fails on simplified invoices even for its **own** output (its sample certificate expired in 2024); ours verifies with OpenSSL. Recheck with our sandbox certificate.
+- Standard invoices get a QR too, but ZATCA replaces it when it clears them.
 
 **Step 4. Onboarding.** Settings screen: generate CSR, enter OTP, get the compliance CSID, send the 3 test documents, get the production CSID. Developed against the sandbox with a dummy VAT number.
 

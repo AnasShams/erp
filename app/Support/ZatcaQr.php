@@ -21,6 +21,20 @@ class ZatcaQr
         return base64_encode($tlv);
     }
 
+    /** The full QR: every field is tag, one length byte, value. Tags 7 to 9 are binary (signature, public key, CA stamp). @param array<int,string> $fields */
+    public static function tlv(array $fields): string
+    {
+        $tlv = '';
+        foreach ($fields as $tag => $value) {
+            if (strlen($value) > 255) {
+                throw new \DomainException("QR field $tag is longer than 255 bytes.");
+            }
+            $tlv .= chr($tag).chr(strlen($value)).$value;
+        }
+
+        return base64_encode($tlv);
+    }
+
     public static function svg(string $payload): string
     {
         return (new Writer(new ImageRenderer(new RendererStyle(180, 1), new SvgImageBackEnd)))->writeString($payload);
