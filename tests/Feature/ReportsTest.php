@@ -117,6 +117,9 @@ class ReportsTest extends TestCase
         $this->actingAs(User::where('role', 'accountant')->firstOrFail())->get('/')->assertOk()
             ->assertSee('Sales and purchases', false)->assertSee('Sales, '.now()->format('M').': 200.00', false);
         $this->actingAs(User::where('role', 'warehouse')->firstOrFail())->get('/')->assertOk()->assertDontSee('Sales and purchases'); // no invoice access, no chart
+        foreach (['sales', 'purchasing'] as $role) {   // each sees one series only: used to be a 500
+            $this->actingAs(User::where('role', $role)->firstOrFail())->get('/')->assertOk();
+        }
     }
 
     public function test_the_product_name_is_neutral_everywhere_people_see_it(): void
