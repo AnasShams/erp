@@ -15,6 +15,15 @@
 
 @if($unit && $unit->status === 'active')
 <div class="card">
+    <h2>Go-live check</h2>
+    <table><tbody>
+    @foreach($checks as [$label, $ok, $todo])
+        <tr><td style="width:2em">{{ $ok ? '✔' : '✖' }}</td><td>{{ $label }}@unless($ok)<div class="muted">{{ $todo }}</div>@endunless</td></tr>
+    @endforeach
+    </tbody></table>
+</div>
+
+<div class="card">
     <h2>Documents</h2>
     <p class="muted">{{ $sent }} accepted by ZATCA. @if($attention->isEmpty())Nothing is waiting.@else {{ $attention->count() }} not yet accepted:@endif</p>
     @if($attention->isNotEmpty())
@@ -28,6 +37,32 @@
     <form method="POST" action="{{ route('einvoice.send') }}">@csrf<p class="actions"><button class="btn" type="submit">Send waiting documents now</button></p></form>
     @endif
 </div>
+@endif
+
+@if($unit && $unit->status === 'active')
+<form class="card form" method="POST" action="{{ route('einvoice.renew') }}" autocomplete="off">
+    @csrf
+    <fieldset>
+        <legend>Renew the certificate</legend>
+        <p class="muted">{{ $expires ? 'The certificate expires on '.$expires->format('j M Y').'.' : '' }} Renew it before then: get a new one-time password in the Fatoora portal and enter it here. Invoices keep their numbering.</p>
+        <div class="row">
+            <div><label for="renew_otp">One-time password</label><input id="renew_otp" name="otp" inputmode="numeric" maxlength="6" autocomplete="off" required></div>
+            <div><label for="renew_industry">Industry</label><input id="renew_industry" name="industry" value="Trading" required></div>
+        </div>
+    </fieldset>
+    <p class="actions"><button class="btn ghost" type="submit">Renew certificate</button></p>
+</form>
+
+@if($unit->environment !== 'production')
+<form class="card form" method="POST" action="{{ route('einvoice.restart') }}" onsubmit="return confirm('Start registration over for the next environment? The current certificate is removed and the counter restarts at 1. Documents already sent stay as they are.')">
+    @csrf
+    <fieldset>
+        <legend>Register in the next environment</legend>
+        <p class="muted">Registered in {{ $unit->environment }}. To move to simulation or production, start over: you then get a new compliance certificate there with a new one-time password. Each environment has its own counter. Not possible once registered in production.</p>
+    </fieldset>
+    <p class="actions"><button class="btn ghost" type="submit">Start registration over</button></p>
+</form>
+@endif
 @endif
 
 @if(!$unit || $unit->status !== 'active')

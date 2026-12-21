@@ -3,6 +3,7 @@
 namespace App\Services\Zatca;
 
 use App\Models\Company;
+use App\Models\EinvoiceDocument;
 use App\Models\EinvoiceUnit;
 use App\Models\Partner;
 use App\Models\Product;
@@ -28,16 +29,7 @@ class Onboarding
         if ($unit->status === 'active') {
             throw new DomainException('This company is already registered with ZATCA. Renewal is a separate step.');
         }
-        $company = Company::findOrFail(Tenant::id());
-        $vat = (string) ($company->settings['vat']['number'] ?? '');
-        $seller = $company->settings['seller'] ?? [];
-
-        $f = [
-            'common_name' => config('erp.brand', 'ERP').'-'.$vat,
-            'serial' => $unit->serial ?: '1-ERP|2-ERP|3-'.Str::uuid(),
-            'vat' => $vat, 'unit' => $company->name, 'org' => $company->name, 'invoice_types' => '1100',
-            'address' => trim(($seller['street'] ?? '').', '.($seller['city'] ?? ''), ', '), 'industry' => $industry,
-        ];
+        $f = $this->fields($unit, $industry);
         $pair = (new Csr)->generate($f, $environment);
 
         $r = (new Gateway($environment))->call('POST', '/compliance', ['csr' => base64_encode($pair['csr'])], ['OTP' => $otp]);
@@ -53,6 +45,68 @@ class Onboarding
         ])->save();
 
         return $unit;
+    }
+
+    /** The details ZATCA wants in the certificate request. A renewal asks for the same unit again, so the serial is kept. */
+    private function fields(EinvoiceUnit $unit, string $industry): array
+    {
+        $company = Company::findOrFail(Tenant::id());
+        $vat = (string) ($company->settings['vat']['number'] ?? '');
+        $seller = $company->settings['seller'] ?? [];
+
+        return [
+            'common_name' => config('erp.brand', 'ERP').'-'.$vat,
+            'serial' => $unit->serial ?: '1-ERP|2-ERP|3-'.Str::uuid(),
+            'vat' => $vat, 'unit' => $company->name, 'org' => $company->name, 'invoice_types' => '1100',
+            'address' => trim(($seller['street'] ?? '').', '.($seller['city'] ?? ''), ', '), 'industry' => $industry,
+        ];
+    }
+
+    /** Swaps the production certificate for a fresh one before it expires. The counter chain carries on; the old certificate stays until the new one arrives. */
+    public function renew(EinvoiceUnit $unit, string $otp, string $industry): EinvoiceUnit
+    {
+        if ($unit->status !== 'active') {
+            throw new DomainException('Only a registered unit can be renewed.');
+        }
+        $pair = (new Csr)->generate($this->fields($unit, $industry), $unit->environment);
+
+        $r = (new Gateway($unit->environment))->call('PATCH', '/production/csids', ['csr' => base64_encode($pair['csr'])], ['OTP' => $otp], [$unit->production_certificate, $unit->production_secret]);
+        if ($r['status'] !== 200 || empty($r['body']['binarySecurityToken'])) {
+            throw new DomainException('ZATCA did not renew the certificate: '.Gateway::reason($r));
+        }
+        $unit->forceFill(['private_key' => $pair['key'], 'csr' => $pair['csr'], 'production_certificate' => $r['body']['binarySecurityToken'], 'production_secret' => $r['body']['secret']])->save();
+
+        return $unit;
+    }
+
+    /**
+     * Starts registration over, to move from sandbox to simulation to production. Each environment has its own counter, so the chain restarts.
+     * Never allowed in production (that would throw away the live certificate and break the chain) or while documents are still waiting.
+     */
+    public function restart(EinvoiceUnit $unit): EinvoiceUnit
+    {
+        if ($unit->environment === 'production' && $unit->status === 'active') {
+            throw new DomainException('A production registration is never reset. Renew the certificate instead.');
+        }
+        if (EinvoiceDocument::where('environment', $unit->environment)->whereIn('status', ['pending', 'blocked'])->exists()) {
+            throw new DomainException('Some documents are still waiting to be sent. Send or void them first.');
+        }
+        $unit->forceFill(['status' => 'new', 'private_key' => null, 'csr' => null, 'compliance_certificate' => null, 'compliance_secret' => null, 'compliance_request_id' => null,
+            'production_certificate' => null, 'production_secret' => null, 'last_icv' => 0, 'last_hash' => null])->save();
+
+        return $unit;
+    }
+
+    /** When the production certificate stops working, or null if it cannot be read. */
+    public static function expiry(?string $token): ?\Carbon\CarbonImmutable
+    {
+        if (! $token) {
+            return null;
+        }
+        $body = preg_replace('/\s+/', '', (string) base64_decode($token));
+        $info = @openssl_x509_parse("-----BEGIN CERTIFICATE-----\n".chunk_split($body, 64, "\n").'-----END CERTIFICATE-----');
+
+        return $info ? \Carbon\CarbonImmutable::createFromTimestampUTC($info['validTo_time_t']) : null;
     }
 
     /**

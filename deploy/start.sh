@@ -16,4 +16,7 @@ php artisan view:cache
 php artisan migrate --force
 php artisan platform:bootstrap
 
+# Runs the scheduled jobs (sending e-invoices to ZATCA every five minutes) inside this container; no separate worker needed.
+php artisan schedule:work >/dev/null 2>&1 &
+
 exec apache2-foreground

@@ -33,7 +33,7 @@ class Einvoicing
             return;
         }
 
-        EinvoiceDocument::firstOrCreate(['subject_type' => $doc->getMorphClass(), 'subject_id' => $doc->id], ['uuid' => (string) Str::uuid(), 'issued_at' => now(), 'status' => 'pending']);
+        EinvoiceDocument::firstOrCreate(['subject_type' => $doc->getMorphClass(), 'subject_id' => $doc->id], ['uuid' => (string) Str::uuid(), 'issued_at' => now(), 'status' => 'pending', 'environment' => static::active()->environment]);
         dispatch(fn () => app(static::class)->process())->afterResponse();   // after the page is sent: the user never waits for ZATCA
     }
 
@@ -47,7 +47,7 @@ class Einvoicing
         }
 
         try {
-            foreach (EinvoiceDocument::where('status', 'pending')->orderBy('created_at')->orderBy('id')->get() as $doc) {
+            foreach (EinvoiceDocument::where('status', 'pending')->where('environment', $unit->environment)->orderBy('created_at')->orderBy('id')->get() as $doc) {
                 if (! $this->submit($doc, $unit)) {
                     break;
                 }

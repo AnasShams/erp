@@ -41,10 +41,15 @@ class EinvoiceSendingTest extends TestCase
 
     private function activate(): void
     {
+        $this->register(new EinvoiceUnit, 'sandbox');
+    }
+
+    private function register(EinvoiceUnit $unit, string $environment): void
+    {
         $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'secp256k1']);
         openssl_x509_export(openssl_csr_sign(openssl_csr_new(['commonName' => 'Test CA'], $key, ['digest_alg' => 'sha256']), null, $key, 30, ['digest_alg' => 'sha256']), $pem);
         openssl_pkey_export($key, $keyPem);
-        (new EinvoiceUnit)->forceFill(['environment' => 'sandbox', 'common_name' => 'T', 'serial' => '1-A|2-B|3-C', 'private_key' => $keyPem, 'status' => 'active',
+        $unit->forceFill(['environment' => $environment, 'common_name' => 'T', 'serial' => '1-A|2-B|3-C', 'private_key' => $keyPem, 'status' => 'active',
             'production_certificate' => base64_encode(preg_replace('#-----.*?-----|\s#', '', $pem)), 'production_secret' => 's'])->save();
     }
 
@@ -262,5 +267,87 @@ class EinvoiceSendingTest extends TestCase
         $invoice->einvoice->update(['issued_at' => now()->subHours(21)]);
 
         $this->get(route('dashboard'))->assertSee('not yet accepted by ZATCA')->assertSee('waiting more than 20 hours');
+    }
+
+    public function test_renewing_replaces_the_certificate_and_keeps_the_chain(): void
+    {
+        $unit = EinvoiceUnit::first();
+        $unit->update(['last_icv' => 7, 'last_hash' => 'abc']);
+        Http::fake([self::API.'/production/csids' => Http::response(['binarySecurityToken' => 'NEWTOKEN', 'secret' => 'newsecret', 'requestID' => 5])]);
+
+        app(\App\Services\Zatca\Onboarding::class)->renew($unit, '654321', 'Trading');
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'PATCH' && $r->header('OTP') === ['654321'] && ! empty($r['csr']));
+        $unit = $unit->fresh();
+        $this->assertSame('NEWTOKEN', $unit->production_certificate);
+        $this->assertSame('active', $unit->status);
+        $this->assertSame(7, $unit->last_icv);
+    }
+
+    public function test_a_refused_renewal_changes_nothing(): void
+    {
+        $before = EinvoiceUnit::first()->production_certificate;
+        Http::fake([self::API.'/production/csids' => Http::response(['errors' => [['code' => 'Invalid-OTP', 'message' => 'The provided OTP is invalid']]], 400)]);
+
+        try {
+            app(\App\Services\Zatca\Onboarding::class)->renew(EinvoiceUnit::first(), '654321', 'Trading');
+            $this->fail('Should have been refused.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('Invalid-OTP', $e->getMessage());
+        }
+        $this->assertSame($before, EinvoiceUnit::first()->production_certificate);
+    }
+
+    public function test_moving_to_the_next_environment_restarts_the_chain_and_keeps_old_documents_apart(): void
+    {
+        Http::fake([self::API.'/invoices/clearance/single' => Http::response($this->cleared())]);
+        $old = $this->invoice($this->business());
+        app(Einvoicing::class)->process();
+        $this->assertSame(1, (int) $old->einvoice->fresh()->icv);
+
+        app(\App\Services\Zatca\Onboarding::class)->restart(EinvoiceUnit::first());
+        $unit = EinvoiceUnit::first();
+        $this->assertSame('new', $unit->status);
+        $this->assertSame(0, $unit->last_icv);
+        $this->assertNull($unit->private_key);
+
+        $this->register($unit, 'simulation');                      // registered again, this time in simulation
+        Http::fake(['https://gw-fatoora.zatca.gov.sa/e-invoicing/simulation/invoices/clearance/single' => Http::response($this->cleared())]);
+        $new = $this->invoice($this->business());
+        app(Einvoicing::class)->process();
+
+        $this->assertSame('simulation', $new->einvoice->fresh()->environment);
+        $this->assertSame(1, (int) $new->einvoice->fresh()->icv);   // same number as the sandbox document, different environment
+        $this->assertSame('cleared', $new->einvoice->fresh()->status);
+    }
+
+    public function test_starting_over_is_refused_in_production_and_while_documents_wait(): void
+    {
+        $down = true;
+        Http::fake(fn () => $down ? throw new ConnectionException('down') : Http::response($this->cleared()));
+        $this->invoice($this->business());
+        app(Einvoicing::class)->process();                          // stays pending
+
+        try {
+            app(\App\Services\Zatca\Onboarding::class)->restart(EinvoiceUnit::first());
+            $this->fail('Waiting documents must block a restart.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('still waiting', $e->getMessage());
+        }
+
+        EinvoiceUnit::first()->update(['environment' => 'production']);
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('never reset');
+        app(\App\Services\Zatca\Onboarding::class)->restart(EinvoiceUnit::first());
+    }
+
+    public function test_the_certificate_expiry_is_read_and_the_go_live_check_says_what_is_left(): void
+    {
+        $this->assertNotNull(\App\Services\Zatca\Onboarding::expiry(EinvoiceUnit::first()->production_certificate));
+        $this->assertNull(\App\Services\Zatca\Onboarding::expiry('not a certificate'));
+
+        $this->actingAs(User::where('role', 'admin')->firstOrFail());
+        $this->get(route('einvoice.show'))->assertOk()->assertSee('Go-live check')->assertSee('Registered in production')
+            ->assertSee('Invoices sent here are tests')->assertSee('Renew the certificate')->assertSee('Register in the next environment');
     }
 }

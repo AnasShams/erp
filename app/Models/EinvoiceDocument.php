@@ -10,7 +10,7 @@ class EinvoiceDocument extends Model
 {
     use BelongsToCompany;
 
-    protected $fillable = ['subject_type', 'subject_id', 'uuid', 'icv', 'previous_hash', 'invoice_hash', 'issued_at', 'status', 'xml', 'cleared_xml', 'qr', 'response', 'attempts', 'submitted_at'];
+    protected $fillable = ['subject_type', 'subject_id', 'uuid', 'environment', 'icv', 'previous_hash', 'invoice_hash', 'issued_at', 'status', 'xml', 'cleared_xml', 'qr', 'response', 'attempts', 'submitted_at'];
     protected $casts = ['issued_at' => 'datetime', 'submitted_at' => 'datetime', 'response' => 'array'];
 
     public function subject()

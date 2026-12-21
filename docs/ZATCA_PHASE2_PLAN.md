@@ -97,7 +97,14 @@ First real sandbox run (2026-12-21), the compliance check:
 - shortcut: sending runs after the response in the same request. On a host where the browser waits for the whole script (plain Apache module), a ZATCA outage can delay that one page by up to 30 seconds. A real queue worker fixes it.
 - Not done: debit notes, a "reporting within 24 hours" hard stop, per-line exemption reasons, showing credit note status on the credit note itself.
 
-**Step 6. Simulation, then production.** The same code with a different base URL and a real Fatoora portal account and OTP. Plus certificate renewal (it expires) and a documented go-live check.
+**Step 6. Simulation, then production (built, tested with faked ZATCA answers; the real simulation and production runs are yours to do).**
+- **Moving up:** on Settings > E-invoicing, "Start registration over" clears the current certificate and restarts the counter, then Step 1 is done again with the next environment and a real Fatoora one-time password. Each environment keeps its own documents and its own counter (`einvoice_documents.environment`). Refused in production (it would discard the live certificate) and while documents are waiting.
+- **Renewal:** "Renew the certificate" (new one-time password from Fatoora, `PATCH /production/csids`). Counter and hash chain carry on; the old certificate stays if ZATCA refuses.
+- **Go-live check** (on the same page): company details, VAT rate 5 or 15, registered in production, certificate valid for 30 more days, nothing waiting or rejected, at least one document accepted, and the sending job has run in the last 15 minutes.
+- **Sending job:** `einvoice:send-pending` is scheduled every five minutes, and `deploy/start.sh` runs `php artisan schedule:work` in the background, so it works on Render with no extra service. On another host, run `schedule:work` or a cron job every minute with `php artisan schedule:run`.
+- **To go live for real:** (1) sandbox done; (2) register in simulation with a Fatoora simulation account and run the same tests; (3) register in production with the real account (a real VAT number and commercial registration number); (4) go-live check all green; (5) issue the first real invoice and watch it clear.
+- shortcut: simulation and production use ZATCA's published URLs and certificate template names that the sandbox could not confirm (`PREZATCA-Code-Signing`, `ZATCA-Code-Signing`); the first simulation run is where they are proven.
+- shortcut: the renewal request reuses the unit's serial and the industry typed on the form; a 428 "not compliant" answer is shown as ZATCA's message, with no automatic compliance re-check.
 
 ## 4. Decisions (settled on defaults; change before Step 1 if needed)
 
