@@ -321,6 +321,27 @@ class EinvoiceSendingTest extends TestCase
         $this->assertSame('cleared', $new->einvoice->fresh()->status);
     }
 
+    public function test_registering_again_in_the_same_environment_does_not_clash_with_the_old_counter(): void
+    {
+        Http::fake([self::API.'/invoices/clearance/single' => Http::response($this->cleared())]);
+        $old = $this->invoice($this->business());
+        app(Einvoicing::class)->process();
+
+        app(\App\Services\Zatca\Onboarding::class)->restart(EinvoiceUnit::first());
+        Http::fake([self::API.'/compliance' => Http::response(['binarySecurityToken' => base64_encode('x'), 'secret' => 's', 'requestID' => 9])]);
+        app(\App\Services\Zatca\Onboarding::class)->begin('sandbox', '654321', 'Trading');
+        $this->register(EinvoiceUnit::first(), 'sandbox');
+
+        Http::fake([self::API.'/invoices/clearance/single' => Http::response($this->cleared())]);
+        $new = $this->invoice($this->business());
+        app(Einvoicing::class)->process();
+
+        $this->assertSame('cleared', $new->einvoice->fresh()->status);
+        $this->assertSame(1, (int) $new->einvoice->fresh()->icv);
+        $this->assertSame(1, (int) $old->einvoice->fresh()->icv);
+        $this->assertNotSame($old->einvoice->fresh()->environment, $new->einvoice->fresh()->environment);
+    }
+
     public function test_starting_over_is_refused_in_production_and_while_documents_wait(): void
     {
         $down = true;

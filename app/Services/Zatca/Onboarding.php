@@ -44,6 +44,9 @@ class Onboarding
             'compliance_request_id' => (string) $r['body']['requestID'], 'production_certificate' => null, 'production_secret' => null, 'status' => 'compliance',
         ])->save();
 
+        // A fresh registration starts its counter at 1. Documents of an earlier registration in this environment keep their numbers under a retired name, so the two never clash.
+        EinvoiceDocument::where('environment', $environment)->update(['environment' => $environment.'~'.dechex(time())]);
+
         return $unit;
     }
 
