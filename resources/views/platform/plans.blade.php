@@ -8,6 +8,9 @@
     <form class="card form" method="POST" action="{{ route('platform.plans.update', $plan) }}">
         @csrf
         <h2>{{ $plan->name }}</h2>
+        <label>Price per month (SAR, empty = not sold online)</label><input name="price_monthly" value="{{ old('price_monthly', $plan->price_monthly) }}" @disabled(! auth('platform')->user()->canManage())>
+        <label>Price per year (SAR, empty = not sold online)</label><input name="price_yearly" value="{{ old('price_yearly', $plan->price_yearly) }}" @disabled(! auth('platform')->user()->canManage())>
+        @error('price_monthly')<div class="err">{{ $message }}</div>@enderror @error('price_yearly')<div class="err">{{ $message }}</div>@enderror
         @foreach (config('erp.entitlements') as $key => [$label, $type])
             @php $field = 'e.'.str_replace('.', '_', $key); $name = 'e['.str_replace('.', '_', $key).']'; @endphp
             @if ($type === 'bool')

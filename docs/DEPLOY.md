@@ -47,3 +47,13 @@ Use this when the live site is full of your own test signups and you want a clea
 4. Open the site and register again.
 
 This cannot be undone and there is no backup on the free database. Never run it against a database with real customers. Locally, `php artisan migrate:fresh --seed --force` resets `erp_saas` to the demo data instead.
+
+## Paying for a plan (Tap Payments)
+
+Plans are paid with Tap's hosted payment page. Without `TAP_SECRET_KEY` the Plan & usage page says "contact us" and nothing else changes.
+1. Create a Tap account, open its dashboard and copy the **test secret key** (starts `sk_test_`). Set it as `TAP_SECRET_KEY` in the host's environment (Render: Environment tab). Never put it in code, chat or git.
+2. In the platform portal open Plans and set each plan's monthly and yearly price (SAR). A plan with no price is not sold online.
+3. As an organisation admin open Plan & usage, choose a plan and pay with one of Tap's test cards (the Tap documentation lists them; `4508750015741019`, any future expiry, CVV 100 is one that Tap lists). Tap then sends the person back, and also calls `/billing/webhook` (signed with the same secret key). Whichever arrives first extends the subscription; the other changes nothing.
+4. Going live later: replace the key with the live key and complete Tap's business checks. No code change.
+
+Not built yet: automatic renewal (saved cards), refunds, an invoice or receipt for each payment (a tax invoice for the subscription itself must come from your own ZATCA-registered company), and showing payments in the platform portal.

@@ -5,8 +5,39 @@
 <div class="card">
     <p>{{ __('Plan:') }} <strong>{{ $subscription->plan->name }}</strong> {{ __('· Status:') }} <strong>{{ __(ucfirst($subscription->status)) }}</strong>
     @if ($subscription->ends_at) · {{ $subscription->status === 'trialing' ? __('Trial ends') : __('Current period ends') }} {{ $subscription->ends_at->format('Y-m-d') }} @endif</p>
-    <p class="muted">{{ __('To change plan or continue after a trial, contact us. Payment by card is not available yet.') }}</p>
+    @if ($errors->has('billing'))<p class="err">{{ $errors->first('billing') }}</p>@endif
+    @if ($plans->isEmpty())<p class="muted">{{ __('To change plan or continue after a trial, contact us. Payment by card is not available yet.') }}</p>@endif
 </div>
+
+@if ($plans->isNotEmpty())
+<div class="card">
+    <h2>{{ __('Choose a plan') }}</h2>
+    @if ($testMode)<p class="muted">{{ __('Test mode: no real money is taken. Pay with one of Tap\'s test cards.') }}</p>@endif
+    <table><thead><tr><th>{{ __('Plan') }}</th><th class="num">{{ __('Per month') }}</th><th class="num">{{ __('Per year') }}</th><th></th></tr></thead><tbody>
+    @foreach ($plans as $p)
+        <tr><td>{{ $p->name }}</td>
+            <td class="num">{{ $p->price_monthly !== null ? number_format($p->price_monthly, 2).' '.$currency : '–' }}</td>
+            <td class="num">{{ $p->price_yearly !== null ? number_format($p->price_yearly, 2).' '.$currency : '–' }}</td>
+            <td><form method="POST" action="{{ route('billing.checkout') }}">@csrf<input type="hidden" name="plan_id" value="{{ $p->id }}">
+                @if ($p->price_monthly !== null)<button class="btn ghost sm" name="cycle" value="monthly">{{ __('Pay monthly') }}</button>@endif
+                @if ($p->price_yearly !== null)<button class="btn sm" name="cycle" value="yearly">{{ __('Pay yearly') }}</button>@endif
+            </form></td></tr>
+    @endforeach
+    </tbody></table>
+</div>
+@endif
+
+@if ($payments->isNotEmpty())
+<div class="card scroll">
+    <h2>{{ __('Payments') }}</h2>
+    <table><thead><tr><th>{{ __('Date') }}</th><th>{{ __('Plan') }}</th><th class="num">{{ __('Amount') }}</th><th>{{ __('Status') }}</th><th>{{ __('Paid until') }}</th></tr></thead><tbody>
+    @foreach ($payments as $pay)
+        <tr><td>{{ $pay->created_at->format('Y-m-d') }}</td><td>{{ $pay->plan?->name }} · {{ __($pay->billing_cycle) }}</td><td class="num">{{ number_format($pay->amount, 2) }} {{ $pay->currency }}</td>
+            <td>@include('partials.status', ['status' => $pay->status])</td><td>{{ $pay->period_ends_at?->format('Y-m-d') }}</td></tr>
+    @endforeach
+    </tbody></table>
+</div>
+@endif
 <div class="card scroll"><table>
     <thead><tr><th>{{ __('What') }}</th><th>{{ __('Included') }}</th></tr></thead>
     <tbody>

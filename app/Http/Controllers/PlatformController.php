@@ -84,6 +84,8 @@ class PlatformController extends Controller
 
     public function updatePlan(Request $request, Plan $plan)
     {
+        $prices = $request->validate(['price_monthly' => 'nullable|numeric|min:0.5|max:99999999', 'price_yearly' => 'nullable|numeric|min:0.5|max:99999999']);
+        $plan->update(['price_monthly' => $prices['price_monthly'] ?? null, 'price_yearly' => $prices['price_yearly'] ?? null]);
         $values = [];
         foreach (config('erp.entitlements') as $key => [$label, $type]) {
             $input = $request->input('e.'.str_replace('.', '_', $key));

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BillingPayment;
+use App\Models\Plan;
+use App\Services\Billing\Tap;
 use App\Support\Entitlements;
 use Illuminate\Http\Request;
 
@@ -18,6 +21,9 @@ class SubscriptionController extends Controller
             'used' => $def[1] === 'limit' ? Entitlements::used($org, $key) : null,
         ]);
 
-        return view('admin.subscription', ['subscription' => Entitlements::subscription($org), 'rows' => $rows]);
+        return view('admin.subscription', ['subscription' => Entitlements::subscription($org), 'rows' => $rows,
+            'plans' => Tap::configured() ? Plan::whereNotNull('price_monthly')->orWhereNotNull('price_yearly')->orderBy('sort')->get() : collect(),
+            'testMode' => Tap::testMode(), 'currency' => config('services.tap.currency'),
+            'payments' => BillingPayment::where('organization_id', $org)->with('plan')->latest()->limit(20)->get()]);
     }
 }

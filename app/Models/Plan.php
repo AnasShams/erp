@@ -10,7 +10,7 @@ class Plan extends Model
 {
     use HasUlids;
 
-    protected $fillable = ['key', 'name', 'sort'];
+    protected $fillable = ['key', 'name', 'sort', 'price_monthly', 'price_yearly'];
 
     /** key => value for this plan. */
     public function entitlements(): array

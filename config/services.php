@@ -14,6 +14,13 @@ return [
     |
     */
 
+    // Tap Payments. A key starting sk_test_ is test mode: no real money moves. Set TAP_SECRET_KEY in the host's environment, never in code.
+    'tap' => [
+        'key' => env('TAP_SECRET_KEY'),
+        'url' => 'https://api.tap.company/v2',
+        'currency' => 'SAR',
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

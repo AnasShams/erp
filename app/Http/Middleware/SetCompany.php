@@ -66,8 +66,9 @@ class SetCompany
         // Trial or paid period over: a grace period of looking but not changing, then nothing.
         $orgId = $user->currentOrganizationId();
         $access = Entitlements::access($orgId);
-        abort_if($access === 'locked', 403, 'This organisation\'s trial or subscription has ended. Contact us to continue; your data is kept.');
-        abort_if($access === 'readonly' && ! $request->isMethodSafe(), 403, 'This organisation\'s trial or subscription has ended, so it is read-only for now. Contact us to continue.');
+        $paying = $request->routeIs('subscription.show', 'billing.checkout', 'billing.return');   // an ended trial must still be able to pay
+        abort_if($access === 'locked' && ! $paying, 403, 'This organisation\'s trial or subscription has ended. Contact us to continue; your data is kept.');
+        abort_if($access === 'readonly' && ! $request->isMethodSafe() && ! $paying, 403, 'This organisation\'s trial or subscription has ended, so it is read-only for now. Contact us to continue.');
         view()->share('subscription', Entitlements::subscription($orgId));
         view()->share('subscriptionAccess', $access);
         view()->share('aiOn', $access === 'full' && Entitlements::can($orgId, 'ai.chat') && filled(config('erp.ai.api_key')));

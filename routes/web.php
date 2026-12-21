@@ -27,11 +27,14 @@ use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\BillingController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Platform owner portal: its own guard, password plus authenticator code, never mixed with tenant sessions.
+Route::post('billing/webhook', [BillingController::class, 'webhook'])->name('billing.webhook');
+
 Route::get('locale/{locale}', function (string $locale) {
     abort_unless(array_key_exists($locale, \App\Support\Locale::SUPPORTED), 404);
 
@@ -190,6 +193,8 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     Route::put('companies/{company}/users', [CompanyController::class, 'access'])->name('companies.access')->middleware('can:user.manage');
     Route::resource('users', UserController::class)->except(['show', 'destroy'])->middleware('can:user.manage');
     Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show')->middleware('can:user.manage');
+    Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout')->middleware('can:user.manage');
+    Route::get('billing/return/{payment}', [BillingController::class, 'return'])->name('billing.return')->middleware('can:user.manage');
     Route::get('support', [SupportController::class, 'index'])->name('support.index')->middleware('can:user.manage');
     Route::post('support', [SupportController::class, 'store'])->name('support.store')->middleware('can:user.manage');
     Route::post('support/{grant}/revoke', [SupportController::class, 'revoke'])->name('support.revoke')->middleware('can:user.manage');
