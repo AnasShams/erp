@@ -30,7 +30,7 @@ class CompanyController extends Controller
 
         $company->update(['settings' => array_replace($company->settings ?? [], ['vat' => ['rate' => $data['vat_rate'], 'number' => $data['vat_number'] ?? null]])]);
 
-        return back()->with('success', "VAT for {$company->name} saved. It applies to documents created from now on.");
+        return back()->with('success', __('VAT for :name saved. It applies to documents created from now on.', ['name' => $company->name]));
     }
 
     /** Seller details printed on every e-invoice (ZATCA rules BR-KSA-08, -09, -37, -66). */
@@ -44,7 +44,7 @@ class CompanyController extends Controller
 
         $company->update(['settings' => array_replace($company->settings ?? [], ['seller' => $data])]);
 
-        return back()->with('success', "Seller details for {$company->name} saved.");
+        return back()->with('success', __('Seller details for :name saved.', ['name' => $company->name]));
     }
 
     public function store(Request $request)
@@ -62,7 +62,7 @@ class CompanyController extends Controller
         $company = Company::provision(Organization::findOrFail($orgId), $data['name']);
         $company->users()->attach($request->user()->id);
 
-        return back()->with('success', "Company {$company->name} created with a chart of accounts and a main warehouse.");
+        return back()->with('success', __('Company :name created with a chart of accounts and a main warehouse.', ['name' => $company->name]));
     }
 
     public function access(Request $request, Company $company)
@@ -78,7 +78,7 @@ class CompanyController extends Controller
         // The admin doing the change always keeps access, so a company cannot be orphaned.
         $company->users()->sync(array_unique([...($data['users'] ?? []), $admin->id]));
 
-        return back()->with('success', "Access to {$company->name} saved.");
+        return back()->with('success', __('Access to :name saved.', ['name' => $company->name]));
     }
 
     public function switch(Request $request)

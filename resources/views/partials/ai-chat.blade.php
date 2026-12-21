@@ -1,9 +1,9 @@
-<button class="btn ai-fab no-print" type="button" id="ai-open">Ask the assistant</button>
-<div class="ai-panel no-print" id="ai-panel" role="dialog" aria-label="Assistant">
-    <div class="ai-log" id="ai-log"><div class="ai-msg bot">Hi. Ask how something works, or about your customers, stock, invoices and balances. I can also draft a customer, product or sales order for you to confirm.</div></div>
+<button class="btn ai-fab no-print" type="button" id="ai-open">{{ __('Ask the assistant') }}</button>
+<div class="ai-panel no-print" id="ai-panel" role="dialog" aria-label="{{ __('Assistant') }}">
+    <div class="ai-log" id="ai-log"><div class="ai-msg bot">{{ __('Hi. Ask how something works, or about your customers, stock, invoices and balances. I can also draft a customer, product or sales order for you to confirm.') }}</div></div>
     <form class="ai-form" id="ai-form">
-        <input id="ai-input" maxlength="1000" placeholder="Type a question" autocomplete="off" required>
-        <button class="btn" type="submit">Send</button>
+        <input id="ai-input" maxlength="1000" placeholder="{{ __('Type a question') }}" autocomplete="off" required>
+        <button class="btn" type="submit">{{ __('Send') }}</button>
     </form>
 </div>
 <script>

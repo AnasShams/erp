@@ -27,7 +27,7 @@ class AiController extends Controller
         try {
             $out = $ai->chat($user, $history, $data['message']);
         } catch (DomainException $e) {
-            return response()->json(['reply' => $e->getMessage(), 'proposals' => []]);
+            return response()->json(['reply' => __($e->getMessage()), 'proposals' => []]);
         }
 
         DB::table('ai_usage')->insert(['organization_id' => $org, 'user_id' => $user->id, 'created_at' => now()]);
@@ -41,7 +41,7 @@ class AiController extends Controller
         try {
             return response()->json(['ok' => true, 'message' => $ai->confirm($request->user(), $id)]);
         } catch (DomainException $e) {
-            return response()->json(['ok' => false, 'message' => $e->getMessage()]);
+            return response()->json(['ok' => false, 'message' => __($e->getMessage())]);
         }
     }
 }

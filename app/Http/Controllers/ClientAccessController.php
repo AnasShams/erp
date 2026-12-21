@@ -60,7 +60,7 @@ class ClientAccessController extends Controller
             $accessRequest->forceFill(['status' => 'approved', 'decided_by' => $request->user()->id, 'decided_at' => now()])->save();
         });
 
-        return back()->with('success', "{$firm->name} now has access.");
+        return back()->with('success', __(':name now has access.', ['name' => $firm->name]));
     }
 
     public function reject(Request $request, AccessRequest $accessRequest)
@@ -77,7 +77,7 @@ class ClientAccessController extends Controller
         $grant->forceFill(['revoked_at' => $grant->revoked_at ?? now(), 'revoked_by' => $request->user()->id])->save();
         AccessGrant::log($grant, $request->user()->id, null, 'revoked by client');
 
-        return back()->with('success', "Access for {$grant->firm->name} ended. It takes effect on their very next click.");
+        return back()->with('success', __('Access for :name ended. It takes effect on their very next click.', ['name' => $grant->firm->name]));
     }
 
     public function rotateCode(Request $request)

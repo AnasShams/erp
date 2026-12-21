@@ -50,11 +50,12 @@ class DashboardController extends Controller
 
         $series = [];
         foreach (['customer' => ['Sales', '#1e3a8a', 'invoice.view_customer'], 'vendor' => ['Purchases', '#a16207', 'invoice.view_vendor']] as $type => [$name, $color, $permission]) {
+            $name = __($name);
             if (auth()->user()->can($permission)) {
                 $series[] = ['name' => $name, 'color' => $color, 'values' => $months->map(fn ($m) => (float) $docs->where('type', $type)->filter(fn ($d) => $d->invoice_date->isSameMonth($m))->sum('subtotal'))->all()];
             }
         }
 
-        return ['labels' => $months->map(fn ($m) => $count > 6 ? $m->format('M y') : $m->format('M'))->all(), 'series' => $series];
+        return ['labels' => $months->map(fn ($m) => $count > 6 ? $m->translatedFormat('M y') : $m->translatedFormat('M'))->all(), 'series' => $series];
     }
 }

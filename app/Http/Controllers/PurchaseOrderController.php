@@ -83,7 +83,7 @@ class PurchaseOrderController extends Controller
             return $order;
         });
 
-        return redirect()->route('purchases.show', $order)->with('success', "Order {$order->number} created as draft.");
+        return redirect()->route('purchases.show', $order)->with('success', __('Order :number created as draft.', ['number' => $order->number]));
     }
 
     public function show(PurchaseOrder $order)

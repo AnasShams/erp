@@ -83,7 +83,7 @@ class SalesOrderController extends Controller
             return $order;
         });
 
-        return redirect()->route('sales.show', $order)->with('success', "Order {$order->number} created as draft.");
+        return redirect()->route('sales.show', $order)->with('success', __('Order :number created as draft.', ['number' => $order->number]));
     }
 
     public function show(SalesOrder $order)

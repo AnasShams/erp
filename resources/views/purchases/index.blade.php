@@ -1,15 +1,15 @@
 @extends('layouts.app')
-@section('title', 'Purchase orders')
+@section('title', __('Purchase orders'))
 @section('content')
-<div class="bar"><h1>Purchase orders</h1>@can('purchase.create')<a class="btn" href="{{ route('purchases.create') }}">New purchase order</a>@endcan</div>
+<div class="bar"><h1>{{ __('Purchase orders') }}</h1>@can('purchase.create')<a class="btn" href="{{ route('purchases.create') }}">{{ __('New purchase order') }}</a>@endcan</div>
 <form class="filters" method="GET">
     <select name="status" onchange="this.form.submit()">
-        <option value="">All statuses</option>
-        @foreach (['draft', 'confirmed', 'received', 'billed', 'cancelled'] as $s)<option value="{{ $s }}" @selected(request('status') === $s)>{{ ucfirst($s) }}</option>@endforeach
+        <option value="">{{ __('All statuses') }}</option>
+        @foreach (['draft', 'confirmed', 'received', 'billed', 'cancelled'] as $s)<option value="{{ $s }}" @selected(request('status') === $s)>{{ __(ucfirst($s)) }}</option>@endforeach
     </select>
 </form>
 <div class="card scroll"><table>
-    <thead><tr><th>Number</th><th>Date</th><th>Supplier</th><th class="num">Total</th><th>Status</th></tr></thead>
+    <thead><tr><th>{{ __('Number') }}</th><th>{{ __('Date') }}</th><th>{{ __('Supplier') }}</th><th class="num">{{ __('Total') }}</th><th>{{ __('Status') }}</th></tr></thead>
     <tbody>
     @forelse ($orders as $o)
         <tr>
@@ -19,7 +19,7 @@
             <td>@include('partials.status', ['status' => $o->status])</td>
         </tr>
     @empty
-        <tr><td colspan="5" class="muted">No purchase orders yet.</td></tr>
+        <tr><td colspan="5" class="muted">{{ __('No purchase orders yet.') }}</td></tr>
     @endforelse
     </tbody>
 </table></div>

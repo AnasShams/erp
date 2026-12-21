@@ -88,7 +88,7 @@ class BankController extends Controller
             }
         }
 
-        return back()->with('success', "{$count} lines matched.");
+        return back()->with('success', __(':count lines matched.', ['count' => $count]));
     }
 
     public function match(Request $request, BankStatementLine $line)

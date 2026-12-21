@@ -61,10 +61,10 @@ class AccountingController extends Controller
         try {
             $entry = $this->accounting->post($data['memo'], $data['lines'], null, $data['date']);
         } catch (\DomainException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+            return back()->withInput()->with('error', __($e->getMessage()));
         }
 
-        return redirect()->route('accounting.journal.show', $entry)->with('success', "Entry {$entry->number} posted.");
+        return redirect()->route('accounting.journal.show', $entry)->with('success', __('Entry :number posted.', ['number' => $entry->number]));
     }
 
     /** Manual entries only. Entries made by a document are undone from that document. */
@@ -149,7 +149,7 @@ class AccountingController extends Controller
         abort_unless(auth()->user()->can($type === 'vendor' ? 'invoice.view_vendor' : 'invoice.view_customer'), 403);
         $asOf = $request->input('as_of', now()->toDateString());
 
-        $buckets = ['current' => 'Not due', 'd30' => '1 to 30 days', 'd60' => '31 to 60', 'd90' => '61 to 90', 'over' => 'Over 90'];
+        $buckets = ['current' => __('Not due'), 'd30' => __('1 to 30 days'), 'd60' => __('31 to 60 days'), 'd90' => __('61 to 90 days'), 'over' => __('Over 90 days')];
         $rows = [];
         foreach (Invoice::with('partner')->where('type', $type)->where('status', 'posted')->whereDate('invoice_date', '<=', $asOf)->get() as $inv) {
             $late = $inv->due_date ? $inv->due_date->diffInDays($asOf, false) : 0;   // positive = days past due

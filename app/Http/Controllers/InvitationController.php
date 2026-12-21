@@ -60,7 +60,7 @@ class InvitationController extends Controller
         ]);
         $this->send($invitation, $request);
 
-        return back()->with('success', "Invitation sent to {$email}.");
+        return back()->with('success', __('Invitation sent to :email.', ['email' => $email]));
     }
 
     public function resend(Request $request, Invitation $invitation)

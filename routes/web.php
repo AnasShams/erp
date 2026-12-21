@@ -32,6 +32,12 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Platform owner portal: its own guard, password plus authenticator code, never mixed with tenant sessions.
+Route::get('locale/{locale}', function (string $locale) {
+    abort_unless(array_key_exists($locale, \App\Support\Locale::SUPPORTED), 404);
+
+    return back()->withCookie(cookie()->forever('locale', $locale));
+})->name('locale');
+
 Route::prefix('platform')->name('platform.')->group(function () {
     Route::get('login', [PlatformAuthController::class, 'showLogin'])->name('login');
     Route::post('login', [PlatformAuthController::class, 'login'])->name('login.post');

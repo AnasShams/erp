@@ -47,11 +47,11 @@ class PlatformController extends Controller
             'reason' => 'required_if:status,suspended|nullable|string|max:255',
         ]);
 
-        $organization->forceFill(['status' => $data['status']])->save();
+        $organization->forceFill(['status' => __($data['status'])])->save();
         PlatformAuditLog::record($data['status'] === 'suspended' ? 'org_suspended' : 'org_activated',
             Auth::guard('platform')->user(), $organization, ['reason' => $data['reason'] ?? null]);
 
-        return back()->with('success', "{$organization->name} is now {$data['status']}.");
+        return back()->with('success', __(':name is now :status.', ['name' => $organization->name, 'status' => $data['status']]));
     }
 
     /** Change plan, status or end date by hand (until a payment provider does it). Every change is written to the history. */
@@ -100,7 +100,7 @@ class PlatformController extends Controller
         Entitlements::flush();
         PlatformAuditLog::record('plan_changed', Auth::guard('platform')->user(), $plan, $values);
 
-        return back()->with('success', "{$plan->name} saved. It applies to everyone on this plan from their next request.");
+        return back()->with('success', __(':name saved. It applies to everyone on this plan from their next request.', ['name' => $plan->name]));
     }
 
     public function users(Request $request)

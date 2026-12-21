@@ -266,7 +266,7 @@ class EinvoiceSendingTest extends TestCase
         $invoice = $this->invoice($this->business());
         $invoice->einvoice->update(['issued_at' => now()->subHours(21)]);
 
-        $this->get(route('dashboard'))->assertSee('not yet accepted by ZATCA')->assertSee('waiting more than 20 hours');
+        $this->get(route('dashboard'))->assertSee('not yet accepted by ZATCA')->assertSee('have waited more than 20 hours');
     }
 
     public function test_renewing_replaces_the_certificate_and_keeps_the_chain(): void

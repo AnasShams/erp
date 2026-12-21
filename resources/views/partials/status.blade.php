@@ -1,1 +1,1 @@
-<span class="badge {{ $status }}">{{ $status }}</span>
+<span class="badge {{ $status }}">{{ __($status) }}</span>

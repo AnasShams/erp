@@ -79,7 +79,7 @@ class InvitationAcceptController extends Controller
         $request->session()->put('organization_id', $invitation->organization_id);
         $request->session()->forget('company_id');
 
-        return redirect()->route('dashboard')->with('success', "Welcome to {$invitation->organization->name}.");
+        return redirect()->route('dashboard')->with('success', __('Welcome to :name.', ['name' => $invitation->organization->name]));
     }
 
     private function signedInAs(Request $request, Invitation $invitation): bool

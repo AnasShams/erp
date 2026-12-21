@@ -80,7 +80,7 @@ class EinvoiceController extends Controller
         try {
             $results = $onboarding->check(EinvoiceUnit::firstOrFail());
         } catch (DomainException $e) {
-            return back()->withErrors(['einvoice' => $e->getMessage()]);
+            return back()->withErrors(['einvoice' => __($e->getMessage())]);
         }
 
         return back()->with('results', $results);
@@ -107,7 +107,7 @@ class EinvoiceController extends Controller
         try {
             $action();
         } catch (DomainException $e) {
-            return back()->withErrors(['einvoice' => $e->getMessage()]);
+            return back()->withErrors(['einvoice' => __($e->getMessage())]);
         }
 
         return back()->with('success', $done);

@@ -6,38 +6,38 @@
         <div>
             <label>{{ $partnerLabel }}</label>
             <select name="partner_id" required>
-                <option value="">Choose...</option>
+                <option value="">{{ __('Choose...') }}</option>
                 @foreach ($partners as $p)<option value="{{ $p->id }}" @selected(old('partner_id') == $p->id)>{{ $p->name }}</option>@endforeach
             </select>
             @error('partner_id')<div class="err">{{ $message }}</div>@enderror
         </div>
         <div>
-            <label>Warehouse</label>
+            <label>{{ __('Warehouse') }}</label>
             <select name="warehouse_id" required>
                 @foreach ($warehouses as $w)<option value="{{ $w->id }}" @selected(old('warehouse_id') == $w->id)>{{ $w->code }} · {{ $w->name }}</option>@endforeach
             </select>
         </div>
-        <div><label>Date</label><input type="date" name="order_date" value="{{ old('order_date', now()->toDateString()) }}" required></div>
-        <div><label>Notes</label><input name="notes" value="{{ old('notes') }}"></div>
+        <div><label>{{ __('Date') }}</label><input type="date" name="order_date" value="{{ old('order_date', now()->toDateString()) }}" required></div>
+        <div><label>{{ __('Notes') }}</label><input name="notes" value="{{ old('notes') }}"></div>
     </div>
 
-    <h2 style="margin-top:18px">Lines</h2>
+    <h2 style="margin-top:18px">{{ __('Lines') }}</h2>
     @error('lines')<div class="err">{{ $message }}</div>@enderror
     @foreach ($errors->get('lines.*') as $messages)@foreach ($messages as $m)<div class="err">{{ $m }}</div>@endforeach @endforeach
     <div class="scroll"><table>
-        <thead><tr><th style="width:42%">Product</th><th>Quantity</th><th>{{ $priceField === 'unit_price' ? 'Unit price' : 'Unit cost' }}</th><th class="num">Line total</th><th></th></tr></thead>
+        <thead><tr><th style="width:42%">{{ __('Product') }}</th><th>{{ __('Quantity') }}</th><th>{{ $priceField === 'unit_price' ? __('Unit price') : __('Unit cost') }}</th><th class="num">{{ __('Line total') }}</th><th></th></tr></thead>
         <tbody id="lines"></tbody>
-        <tfoot><tr><td colspan="3" class="num">Total</td><td class="num" id="grand">0.00</td><td></td></tr></tfoot>
+        <tfoot><tr><td colspan="3" class="num">{{ __('Total') }}</td><td class="num" id="grand">0.00</td><td></td></tr></tfoot>
     </table></div>
-    <p><button type="button" class="btn ghost" id="add-line">+ Add line</button></p>
-    <p class="actions"><button class="btn" type="submit">Save as draft</button><a class="btn ghost" href="{{ url()->previous() }}">Cancel</a></p>
+    <p><button type="button" class="btn ghost" id="add-line">{{ __('+ Add line') }}</button></p>
+    <p class="actions"><button class="btn" type="submit">{{ __('Save as draft') }}</button><a class="btn ghost" href="{{ url()->previous() }}">{{ __('Cancel') }}</a></p>
 </form>
 
 <template id="line-tpl">
     <tr>
         <td>
             <select name="lines[__i__][product_id]" class="product" required>
-                <option value="">Choose...</option>
+                <option value="">{{ __('Choose...') }}</option>
                 @foreach ($products as $p)<option value="{{ $p->id }}" data-price="{{ $p->getAttribute($priceSource) }}">{{ $p->sku }} · {{ $p->name }}</option>@endforeach
             </select>
         </td>
