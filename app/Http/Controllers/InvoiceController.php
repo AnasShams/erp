@@ -106,7 +106,8 @@ class InvoiceController extends Controller
             [$invoice->partner->id_scheme ? $invoice->partner->id_scheme.' no.' : 'ID no.' => $invoice->partner->vat_number ? null : $invoice->partner->id_number, 'Phone' => $invoice->partner->phone, 'Email' => $invoice->partner->email]);
         [$seller, $buyer] = $invoice->type === 'customer' ? [$us, $them] : [$them, $us];
 
-        return view('invoices.print', ['invoice' => $invoice, 'lines' => $lines, 'company' => $company, 'qr' => $qr, 'notice' => $notice, 'seller' => $seller, 'buyer' => $buyer, 'pdf' => $pdf]);
+        return view('invoices.print', ['invoice' => $invoice, 'lines' => $lines, 'company' => $company, 'qr' => $qr, 'notice' => $notice, 'seller' => $seller, 'buyer' => $buyer, 'pdf' => $pdf,
+            'bank' => $invoice->type === 'customer' ? array_filter($company->settings['bank'] ?? [], fn ($v) => filled($v)) : []]);
     }
 
     /** One side of the invoice as the printed page shows it: name, address lines, VAT number and other identifiers. Empty parts are left out. */

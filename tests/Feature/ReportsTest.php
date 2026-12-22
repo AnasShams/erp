@@ -93,6 +93,23 @@ class ReportsTest extends TestCase
             ->assertSee('Date of issue / <bdi>تاريخ الإصدار</bdi>', false);
     }
 
+    public function test_bank_details_are_checked_and_printed_on_customer_invoices_only(): void
+    {
+        $invoice = $this->sale();
+        $company = \App\Models\Company::findOrFail(\App\Support\Tenant::id());
+        $admin = User::where('role', 'admin')->firstOrFail();
+
+        $this->actingAs($admin)->put("/companies/{$company->id}/bank", ['iban' => 'SA03 8000 0000 6080 1016 7518'])->assertSessionHasErrors('iban');   // last digit wrong
+        $this->assertArrayNotHasKey('bank', $company->fresh()->settings ?? []);
+
+        $this->put("/companies/{$company->id}/bank", ['bank_name' => 'Al Rajhi Bank', 'account_name' => 'Demo Co', 'iban' => 'sa03 8000 0000 6080 1016 7519', 'payment_terms' => 'Net 30 days'])->assertSessionHasNoErrors();
+        $this->assertSame('SA0380000000608010167519', $company->fresh()->settings['bank']['iban']);
+
+        $this->actingAs(User::where('role', 'accountant')->firstOrFail())->get("/invoices/{$invoice->id}/print")->assertOk()
+            ->assertSee('Payment details')->assertSee('Al Rajhi Bank')->assertSee('SA03 8000 0000 6080 1016 7519')->assertSee('Net 30 days');
+        $this->get("/invoices/{$invoice->id}/pdf")->assertOk();
+    }
+
     public function test_invoice_can_be_downloaded_as_a_pdf_by_those_who_can_see_it(): void
     {
         $invoice = $this->sale();

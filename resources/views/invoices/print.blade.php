@@ -8,7 +8,8 @@ h1{font-size:20px;margin:0}.muted{color:#475569}.num{text-align:end}.ar{directio
 .head{width:100%;border-collapse:collapse;border-bottom:3px solid #0f172a}.head td{padding:0 0 12px;vertical-align:top;border:0}.head td+td{text-align:end}
 .meta{border-collapse:collapse}.meta td{padding:2px 0 2px 14px;border:0}.meta td:first-child{color:#475569;padding-left:0}
 .parties{width:100%;border-collapse:separate;border-spacing:8px 0;margin:14px -8px}.parties td{width:50%;vertical-align:top;padding:10px 12px;border:1px solid #cbd5e1;border-radius:4px}
-.parties h2{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#475569;margin:0 0 6px}
+.pay{width:100%;border-collapse:separate;border-spacing:0;color:#0f172a;margin-bottom:8px}.pay td{border:1px solid #cbd5e1;padding:8px 10px}.h2{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#475569;margin:0 0 4px;font-weight:bold}
+.parties .h2{font-size:11px;margin:0 0 6px}
 .parties strong{font-size:14px}.parties div{margin-top:1px}
 table.lines{width:100%;border-collapse:collapse;margin:6px 0 12px}
 table.lines th{background:#f1f5f9;border:1px solid #cbd5e1;padding:6px 8px;text-align:start;font-size:11px}
@@ -22,7 +23,7 @@ table.tot{border-collapse:collapse;width:320px;margin-inline-start:auto}.tot td{
 @if ($pdf)<style>
 /* the PDF writer does not know logical properties or the page's font */
 body{font-family:dejavusans,sans-serif;font-size:11px;max-width:none;margin:0;padding:0}.num,.head td+td{text-align:right}th,.lines th{text-align:left}.lines .num{text-align:right}
-.tot{margin-left:auto}h1{font-size:18px}.parties h2{font-size:9px}.parties strong{font-size:12px}
+.tot{margin-left:auto}h1{font-size:18px}.parties h2,.h2{font-size:9px}.parties strong{font-size:12px}
 </style>@endif
 </head><body>
 @unless ($pdf)<p class="no-print"><button onclick="window.print()">{{ __('Print') }}</button> <a href="{{ route('invoices.pdf', $invoice) }}">{{ __('Download PDF') }}</a> <a href="{{ route('invoices.show', $invoice) }}">{{ __('Back') }}</a></p>@endunless
@@ -42,7 +43,7 @@ body{font-family:dejavusans,sans-serif;font-size:11px;max-width:none;margin:0;pa
 <table class="parties"><tr>
     @foreach ([[$b('Seller'), $seller], [$b('Buyer'), $buyer]] as [$title, $p])
     <td>
-        <h2>{{ $title }}</h2>
+        <div class="h2">{{ $title }}</div>
         <strong>{{ $p['name'] }}</strong>
         @foreach ($p['address'] as $l)<div>{{ $l }}</div>@endforeach
         @if ($p['vat'])<div>{{ $b('VAT no.') }}: <strong>{{ $p['vat'] }}</strong></div>@endif
@@ -56,7 +57,16 @@ body{font-family:dejavusans,sans-serif;font-size:11px;max-width:none;margin:0;pa
     <tbody>@foreach ($lines as $i => [$name, $qty, $price, $amount])<tr><td>{{ $i + 1 }}</td><td>{{ $name }}</td><td class="num">{{ rtrim(rtrim($qty, '0'), '.') }}</td><td class="num">{{ number_format($price, 2) }}</td><td class="num">{{ number_format($amount, 2) }}</td></tr>@endforeach</tbody>
 </table>
 
-<table class="bottom"><tr><td class="muted">
+<table class="bottom"><tr><td class="muted" style="padding-inline-end:14px">
+        @if (! empty($bank))
+        <table class="pay"><tr><td>
+            <div class="h2">{{ $b('Payment details') }}</div>
+            @if (! empty($bank['bank_name']))<div>{{ $b('Bank') }}: {{ $bank['bank_name'] }}</div>@endif
+            @if (! empty($bank['account_name']))<div>{{ $b('Account name') }}: {{ $bank['account_name'] }}</div>@endif
+            @if (! empty($bank['iban']))<div>IBAN: <strong>{{ trim(chunk_split($bank['iban'], 4, ' ')) }}</strong></div>@endif
+            @if (! empty($bank['payment_terms']))<div style="margin-top:6px"><span class="muted">{{ $b('Payment terms') }}</span><br>{{ $bank['payment_terms'] }}</div>@endif
+        </td></tr></table>
+        @endif
         @foreach ($invoice->creditNotes as $n)<p>{{ $b('Credit note :number (:date): :reason, :total including VAT :tax.', ['number' => $n->number, 'date' => $n->credit_date->format('Y-m-d'), 'reason' => $n->reason, 'total' => number_format($n->total, 2), 'tax' => number_format($n->tax, 2)]) }}</p>@endforeach
     </td><td style="width:330px">
     <table class="tot">

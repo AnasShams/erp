@@ -56,5 +56,20 @@
         </fieldset>
         <p class="actions"><button class="btn" type="submit">{{ __('Save seller details') }}</button></p>
     </form>
+    <form class="card form" method="POST" action="{{ route('companies.bank', $company) }}">
+        @csrf @method('PUT')
+        @php $bank = $company->settings['bank'] ?? []; @endphp
+        <fieldset>
+            <legend>{{ __(':name: bank details and payment terms on invoices', ['name' => $company->name]) }}</legend>
+            <div class="row">
+                <div><label>{{ __('Bank') }}</label><input name="bank_name" value="{{ $bank['bank_name'] ?? '' }}"></div>
+                <div><label>{{ __('Account name') }}</label><input name="account_name" value="{{ $bank['account_name'] ?? '' }}"></div>
+            </div>
+            <label>{{ __('IBAN') }}</label><input name="iban" value="{{ $bank['iban'] ?? '' }}" placeholder="SA03 8000 0000 6080 1016 7519" autocomplete="off">
+            @error('iban')<div class="err">{{ $message }}</div>@enderror
+            <label>{{ __('Payment terms') }}</label><input name="payment_terms" value="{{ $bank['payment_terms'] ?? '' }}" placeholder="{{ __('Net 30 days from the invoice date.') }}">
+        </fieldset>
+        <p class="actions"><button class="btn" type="submit">{{ __('Save bank details') }}</button></p>
+    </form>
 @endforeach
 @endsection

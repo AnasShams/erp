@@ -47,6 +47,36 @@ class CompanyController extends Controller
         return back()->with('success', __('Seller details for :name saved.', ['name' => $company->name]));
     }
 
+    /** Where customers pay and on what terms: printed on customer invoices. The IBAN is checked (country, length shape, mod-97), so a typo cannot reach an invoice. */
+    public function bank(Request $request, Company $company)
+    {
+        abort_unless($company->organization_id === $request->user()->currentOrganizationId(), 404);
+        $request->merge(['iban' => strtoupper(preg_replace('/\s+/', '', (string) $request->input('iban')))]);
+        $data = $request->validate([
+            'bank_name' => 'nullable|string|max:100', 'account_name' => 'nullable|string|max:150', 'payment_terms' => 'nullable|string|max:300',
+            'iban' => ['nullable', function ($attr, $v, $fail) {
+                // Move the first four characters to the end, turn letters into numbers (A=10), and the whole number must leave 1 when divided by 97.
+                $ok = preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/', $v) === 1;
+                if ($ok) {
+                    $n = '';
+                    foreach (str_split(substr($v, 4).substr($v, 0, 4)) as $c) {
+                        $n .= ctype_alpha($c) ? ord($c) - 55 : $c;
+                    }
+                    $rest = 0;
+                    foreach (str_split($n, 7) as $chunk) {
+                        $rest = (int) ($rest.$chunk) % 97;
+                    }
+                    $ok = $rest === 1;
+                }
+                $ok || $fail('This IBAN does not look right. Check it against your bank letter.');
+            }],
+        ]);
+
+        $company->update(['settings' => array_replace($company->settings ?? [], ['bank' => $data])]);
+
+        return back()->with('success', __('Bank details for :name saved.', ['name' => $company->name]));
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

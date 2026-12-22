@@ -190,6 +190,7 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     Route::post('einvoice/documents/{document}/retry', [EinvoiceController::class, 'retry'])->name('einvoice.retry')->middleware('can:invoice.void');
     Route::post('einvoice/complete', [EinvoiceController::class, 'complete'])->name('einvoice.complete')->middleware('can:user.manage');
     Route::put('companies/{company}/seller', [CompanyController::class, 'seller'])->name('companies.seller')->middleware('can:user.manage');
+    Route::put('companies/{company}/bank', [CompanyController::class, 'bank'])->name('companies.bank')->middleware('can:user.manage');
     Route::put('companies/{company}/tax', [CompanyController::class, 'tax'])->name('companies.tax')->middleware('can:user.manage');
     Route::put('companies/{company}/users', [CompanyController::class, 'access'])->name('companies.access')->middleware('can:user.manage');
     Route::resource('users', UserController::class)->except(['show', 'destroy'])->middleware('can:user.manage');
