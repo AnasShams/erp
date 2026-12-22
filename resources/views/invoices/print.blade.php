@@ -2,7 +2,6 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr"><head><meta charset="utf-8"><title>{{ $invoice->number }}</title>
 <style>
-@page{size:A4;margin:12mm}
 *{box-sizing:border-box}
 body{font:13px/1.45 'IBM Plex Sans',system-ui,sans-serif;color:#0f172a;max-width:794px;margin:20px auto;padding:0 16px}
 h1{font-size:20px;margin:0}.muted{color:#475569}.num{text-align:end}.ar{direction:rtl}
@@ -18,7 +17,7 @@ table.lines td{border:1px solid #e2e8f0;padding:6px 8px;vertical-align:top}.line
 table.tot{border-collapse:collapse;min-width:320px}.tot td{padding:4px 8px;border-bottom:1px solid #e2e8f0}.tot .grand td{border-top:2px solid #0f172a;border-bottom:2px solid #0f172a;font-weight:700;font-size:14px}
 .warn{border:2px solid #b45309;padding:8px;color:#b45309;margin-bottom:12px}
 .foot{margin-top:18px;padding-top:8px;border-top:1px solid #cbd5e1;font-size:11px;color:#64748b}
-@media print{.no-print{display:none}body{margin:0;padding:0}}
+@media print{.no-print{display:none}}
 </style></head><body>
 <p class="no-print"><button onclick="window.print()">{{ __('Print / save as PDF') }}</button> <a href="{{ route('invoices.show', $invoice) }}">{{ __('Back') }}</a></p>
 @if (! empty($notice))<p class="warn"><strong>{{ $notice }}</strong></p>@endif
