@@ -93,6 +93,18 @@ class ReportsTest extends TestCase
             ->assertSee('Date of issue / <bdi>تاريخ الإصدار</bdi>', false);
     }
 
+    public function test_invoice_can_be_downloaded_as_a_pdf_by_those_who_can_see_it(): void
+    {
+        $invoice = $this->sale();
+
+        $r = $this->actingAs(User::where('role', 'accountant')->firstOrFail())->get("/invoices/{$invoice->id}/pdf");
+        $r->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $r->getContent());
+        $this->assertStringContainsString('.pdf', $r->headers->get('Content-Disposition'));
+
+        $this->actingAs(User::where('role', 'purchasing')->firstOrFail())->get("/invoices/{$invoice->id}/pdf")->assertForbidden();
+    }
+
     public function test_printable_invoice_shows_lines_vat_and_company_vat_number(): void
     {
         $invoice = $this->sale();

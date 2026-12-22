@@ -149,6 +149,7 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     Route::post('invoices/{invoice}/pay', [InvoiceController::class, 'pay'])->name('invoices.pay')->middleware('can:invoice.pay');
     Route::get('invoices/{invoice}/print', [InvoiceController::class, 'print'])->name('invoices.print');
+    Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
     Route::post('invoices/{invoice}/credit', [InvoiceController::class, 'credit'])->name('invoices.credit')->middleware('can:invoice.void');
     Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void'])->name('invoices.void')->middleware('can:invoice.void');
     Route::post('payments/{payment}/reverse', [InvoiceController::class, 'reversePayment'])->name('payments.reverse')->middleware('can:payment.reverse');

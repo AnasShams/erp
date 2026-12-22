@@ -61,7 +61,21 @@ class InvoiceController extends Controller
     }
 
     /** A clean page to print or save as PDF from the browser. */
-    public function print(Invoice $invoice)
+    /** The invoice as a downloadable PDF, built on the server so it does not depend on the browser's own print step (Safari on Mac saved it blank). */
+    public function pdf(Invoice $invoice)
+    {
+        $html = $this->print($invoice, true)->render();
+        $dir = storage_path('app/mpdf');
+        is_dir($dir) || mkdir($dir, 0775, true);
+        $mpdf = new \Mpdf\Mpdf(['tempDir' => $dir, 'mode' => 'utf-8', 'format' => 'A4', 'margin_left' => 12, 'margin_right' => 12, 'margin_top' => 12, 'margin_bottom' => 12, 'default_font' => 'dejavusans']);
+        $mpdf->autoScriptToLang = true;
+        $mpdf->autoLangToFont = true;
+        $mpdf->WriteHTML($html);
+
+        return response($mpdf->Output('', 'S'), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.preg_replace('/[^A-Za-z0-9._-]/', '-', $invoice->number).'.pdf"']);
+    }
+
+    public function print(Invoice $invoice, bool $pdf = false)
     {
         abort_unless(in_array($invoice->type, $this->visibleTypes(), true), 403);
         $invoice->load(['partner', 'creditNotes']);
@@ -92,7 +106,7 @@ class InvoiceController extends Controller
             [$invoice->partner->id_scheme ? $invoice->partner->id_scheme.' no.' : 'ID no.' => $invoice->partner->vat_number ? null : $invoice->partner->id_number, 'Phone' => $invoice->partner->phone, 'Email' => $invoice->partner->email]);
         [$seller, $buyer] = $invoice->type === 'customer' ? [$us, $them] : [$them, $us];
 
-        return view('invoices.print', ['invoice' => $invoice, 'lines' => $lines, 'company' => $company, 'qr' => $qr, 'notice' => $notice, 'seller' => $seller, 'buyer' => $buyer]);
+        return view('invoices.print', ['invoice' => $invoice, 'lines' => $lines, 'company' => $company, 'qr' => $qr, 'notice' => $notice, 'seller' => $seller, 'buyer' => $buyer, 'pdf' => $pdf]);
     }
 
     /** One side of the invoice as the printed page shows it: name, address lines, VAT number and other identifiers. Empty parts are left out. */
