@@ -65,14 +65,8 @@ class InvoiceController extends Controller
     public function pdf(Invoice $invoice)
     {
         $html = $this->print($invoice, true)->render();
-        $dir = storage_path('app/mpdf');
-        is_dir($dir) || mkdir($dir, 0775, true);
-        $mpdf = new \Mpdf\Mpdf(['tempDir' => $dir, 'mode' => 'utf-8', 'format' => 'A4', 'margin_left' => 12, 'margin_right' => 12, 'margin_top' => 12, 'margin_bottom' => 12, 'default_font' => 'dejavusans']);
-        $mpdf->autoScriptToLang = true;
-        $mpdf->autoLangToFont = true;
-        $mpdf->WriteHTML($html);
 
-        return response($mpdf->Output('', 'S'), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.preg_replace('/[^A-Za-z0-9._-]/', '-', $invoice->number).'.pdf"']);
+        return \App\Support\Pdf::download($html, $invoice->number);
     }
 
     public function print(Invoice $invoice, bool $pdf = false)

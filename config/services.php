@@ -21,6 +21,11 @@ return [
         'currency' => 'SAR',
     ],
 
+    // Who the plan receipts come from: the company that sells the ERP. Set in the host's environment.
+    'billing_issuer' => [
+        'name' => env('BILLING_ISSUER_NAME'), 'vat' => env('BILLING_ISSUER_VAT'), 'cr' => env('BILLING_ISSUER_CR'), 'address' => env('BILLING_ISSUER_ADDRESS'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

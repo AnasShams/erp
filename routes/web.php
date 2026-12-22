@@ -196,6 +196,7 @@ Route::middleware(['auth', 'active', 'verified', 'company'])->group(function () 
     Route::resource('users', UserController::class)->except(['show', 'destroy'])->middleware('can:user.manage');
     Route::get('subscription', [SubscriptionController::class, 'show'])->name('subscription.show')->middleware('can:user.manage');
     Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout')->middleware('can:user.manage');
+    Route::get('billing/receipt/{payment}', [BillingController::class, 'receipt'])->name('billing.receipt')->middleware('can:user.manage');
     Route::get('billing/return/{payment}', [BillingController::class, 'return'])->name('billing.return')->middleware('can:user.manage');
     Route::get('support', [SupportController::class, 'index'])->name('support.index')->middleware('can:user.manage');
     Route::post('support', [SupportController::class, 'store'])->name('support.store')->middleware('can:user.manage');

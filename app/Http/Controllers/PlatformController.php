@@ -34,6 +34,7 @@ class PlatformController extends Controller
         return view('platform.organization', [
             'organization' => $organization, 'members' => $members, 'plans' => Plan::orderBy('sort')->get(),
             'subscription' => $organization->subscription?->load('plan'),
+            'payments' => \App\Models\BillingPayment::where('organization_id', $organization->id)->with('plan')->latest()->limit(20)->get(),
             'supportGrants' => $organization->supportGrants()->live()->latest()->get(),
             'events' => DB::table('subscription_events')->where('organization_id', $organization->id)->latest('id')->limit(20)->get(),
             'usage' => collect(['max_users', 'max_companies'])->mapWithKeys(fn ($k) => [config("erp.entitlements.{$k}.0") => Entitlements::used($organization->id, $k).' of '.(Entitlements::limit($organization->id, $k) ?? 'unlimited')]),

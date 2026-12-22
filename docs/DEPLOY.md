@@ -56,4 +56,6 @@ Plans are paid with Tap's hosted payment page. Without `TAP_SECRET_KEY` the Plan
 3. As an organisation admin open Plan & usage, choose a plan and pay with one of Tap's test cards (the Tap documentation lists them; `4508750015741019`, any future expiry, CVV 100 is one that Tap lists). Tap then sends the person back, and also calls `/billing/webhook` (signed with the same secret key). Whichever arrives first extends the subscription; the other changes nothing.
 4. Going live later: replace the key with the live key and complete Tap's business checks. No code change.
 
-Not built yet: automatic renewal (saved cards), refunds, an invoice or receipt for each payment (a tax invoice for the subscription itself must come from your own ZATCA-registered company), and showing payments in the platform portal.
+Each paid plan payment gets a numbered receipt (RCPT-000001, a PDF from the Payments list on Plan & usage). The platform portal shows every organisation's payments on its page. Set `BILLING_ISSUER_NAME`, `BILLING_ISSUER_VAT`, `BILLING_ISSUER_CR` and `BILLING_ISSUER_ADDRESS` so the receipt says who it comes from. The receipt says it is not a tax invoice: the tax invoice for the subscription itself must come from your own ZATCA-registered company.
+
+Not built yet: automatic renewal (saved cards) and refunds.

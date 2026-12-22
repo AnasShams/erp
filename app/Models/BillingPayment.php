@@ -10,7 +10,7 @@ class BillingPayment extends Model
 {
     use HasUlids;
 
-    protected $fillable = ['organization_id', 'plan_id', 'billing_cycle', 'amount', 'currency', 'status', 'tap_charge_id', 'tap_status', 'message', 'created_by', 'paid_at', 'period_ends_at'];
+    protected $fillable = ['organization_id', 'plan_id', 'billing_cycle', 'amount', 'currency', 'status', 'tap_charge_id', 'tap_status', 'message', 'created_by', 'paid_at', 'period_ends_at', 'receipt_number'];
 
     protected $casts = ['paid_at' => 'datetime', 'period_ends_at' => 'datetime'];
 

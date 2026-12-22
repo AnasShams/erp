@@ -51,7 +51,9 @@ class Billing
                     return $payment;
                 }
                 $this->activate($payment);
-                $payment->update(['status' => 'paid', 'tap_status' => $status, 'paid_at' => now()]);
+                // shortcut: the next number is the highest plus one; the unique column makes a rare clash fail loudly (the webhook is retried), upgrade to a database sequence if payments become frequent.
+                $last = (int) substr((string) BillingPayment::whereNotNull('receipt_number')->max('receipt_number'), 5);
+                $payment->update(['status' => 'paid', 'tap_status' => $status, 'paid_at' => now(), 'receipt_number' => sprintf('RCPT-%06d', $last + 1)]);
             } elseif (in_array($status, self::FAILED, true)) {
                 $payment->update(['status' => 'failed', 'tap_status' => $status, 'message' => $charge['response']['message'] ?? $status]);
             } else {

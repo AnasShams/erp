@@ -30,6 +30,15 @@ services:
       # Card payments for plans (optional). Tap Payments secret key; a key starting sk_test_ is test mode (no real money).
       - key: TAP_SECRET_KEY
         sync: false
+      # Who plan receipts come from (the company selling the ERP): name, VAT number, CR number, address.
+      - key: BILLING_ISSUER_NAME
+        sync: false
+      - key: BILLING_ISSUER_VAT
+        sync: false
+      - key: BILLING_ISSUER_CR
+        sync: false
+      - key: BILLING_ISSUER_ADDRESS
+        sync: false
       - key: LOG_CHANNEL
         value: stderr
       - key: DB_CONNECTION

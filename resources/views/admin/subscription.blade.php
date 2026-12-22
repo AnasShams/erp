@@ -31,10 +31,10 @@
 @if ($payments->isNotEmpty())
 <div class="card scroll">
     <h2>{{ __('Payments') }}</h2>
-    <table><thead><tr><th>{{ __('Date') }}</th><th>{{ __('Plan') }}</th><th class="num">{{ __('Amount') }}</th><th>{{ __('Status') }}</th><th>{{ __('Paid until') }}</th></tr></thead><tbody>
+    <table><thead><tr><th>{{ __('Date') }}</th><th>{{ __('Plan') }}</th><th class="num">{{ __('Amount') }}</th><th>{{ __('Status') }}</th><th>{{ __('Paid until') }}</th><th></th></tr></thead><tbody>
     @foreach ($payments as $pay)
         <tr><td>{{ $pay->created_at->format('Y-m-d') }}</td><td>{{ $pay->plan?->name }} · {{ __($pay->billing_cycle) }}</td><td class="num">{{ number_format($pay->amount, 2) }} {{ $pay->currency }}</td>
-            <td>@include('partials.status', ['status' => $pay->status])</td><td>{{ $pay->period_ends_at?->format('Y-m-d') }}</td></tr>
+            <td>@include('partials.status', ['status' => $pay->status])</td><td>{{ $pay->period_ends_at?->format('Y-m-d') }}</td><td>@if ($pay->status === 'paid' && $pay->receipt_number)<a href="{{ route('billing.receipt', $pay) }}">{{ __('Receipt') }} {{ $pay->receipt_number }}</a>@endif</td></tr>
     @endforeach
     </tbody></table>
 </div>

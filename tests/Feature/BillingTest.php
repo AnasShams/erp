@@ -150,6 +150,32 @@ class BillingTest extends TestCase
         $this->assertTrue($this->org()->subscription->fresh()->ends_at->equalTo($end->copy()->addMonth()));
     }
 
+    public function test_a_paid_payment_gets_a_numbered_receipt_pdf_that_only_its_organisation_can_open(): void
+    {
+        $first = $this->started();
+        $this->assertNull($first->receipt_number);
+        $this->get(route('billing.receipt', $first))->assertNotFound();   // not paid yet
+
+        Http::fake(['https://api.tap.company/v2/charges/chg_TS01' => Http::response($this->charge())]);
+        $this->get(route('billing.return', $first));
+        $this->assertSame('RCPT-000001', $first->fresh()->receipt_number);
+
+        $r = $this->get(route('billing.receipt', $first))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $r->getContent());
+
+        $second = BillingPayment::create(['organization_id' => $this->org()->id, 'plan_id' => $this->plan()->id, 'billing_cycle' => 'monthly', 'amount' => '99.00', 'currency' => 'SAR', 'tap_charge_id' => 'chg_TS02']);
+        $this->billing()->settle($second, ['id' => 'chg_TS02', 'status' => 'CAPTURED', 'amount' => 99.0, 'currency' => 'SAR']);
+        $this->assertSame('RCPT-000002', $second->fresh()->receipt_number);
+
+        $first->update(['organization_id' => Organization::create(['name' => 'Other', 'status' => 'active'])->id]);
+        $this->get(route('billing.receipt', $first))->assertNotFound();
+    }
+
+    private function billing(): \App\Services\Billing\Billing
+    {
+        return app(\App\Services\Billing\Billing::class);
+    }
+
     public function test_an_unpriced_plan_or_a_missing_key_cannot_be_paid_online(): void
     {
         Plan::where('key', 'business')->update(['price_monthly' => null]);

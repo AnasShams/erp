@@ -66,7 +66,7 @@ class SetCompany
         // Trial or paid period over: a grace period of looking but not changing, then nothing.
         $orgId = $user->currentOrganizationId();
         $access = Entitlements::access($orgId);
-        $paying = $request->routeIs('subscription.show', 'billing.checkout', 'billing.return');   // an ended trial must still be able to pay
+        $paying = $request->routeIs('subscription.show', 'billing.checkout', 'billing.return', 'billing.receipt');   // an ended trial must still be able to pay
         abort_if($access === 'locked' && ! $paying, 403, 'This organisation\'s trial or subscription has ended. Contact us to continue; your data is kept.');
         abort_if($access === 'readonly' && ! $request->isMethodSafe() && ! $paying, 403, 'This organisation\'s trial or subscription has ended, so it is read-only for now. Contact us to continue.');
         view()->share('subscription', Entitlements::subscription($orgId));

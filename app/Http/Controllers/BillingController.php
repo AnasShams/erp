@@ -26,6 +26,18 @@ class BillingController extends Controller
         return redirect()->away($url);
     }
 
+    /** The receipt for a payment that went through, as a PDF. It is a receipt, not a tax invoice. */
+    public function receipt(Request $request, BillingPayment $payment)
+    {
+        abort_unless($payment->organization_id === $request->user()->currentOrganizationId() && $payment->status === 'paid' && $payment->receipt_number, 404);
+        $payment->load('plan');
+        $org = \App\Models\Organization::findOrFail($payment->organization_id);
+        $payer = \App\Models\User::find($payment->created_by);
+        $from = $payment->billing_cycle === 'yearly' ? $payment->period_ends_at->copy()->subYear() : $payment->period_ends_at->copy()->subMonth();
+
+        return \App\Support\Pdf::download(view('billing.receipt', ['payment' => $payment, 'org' => $org, 'payer' => $payer, 'from' => $from, 'issuer' => config('services.billing_issuer')])->render(), $payment->receipt_number);
+    }
+
     /** Where Tap sends the person back to. We ask Tap for the result ourselves instead of trusting the address. */
     public function return(Request $request, BillingPayment $payment, Billing $billing, Tap $tap)
     {
