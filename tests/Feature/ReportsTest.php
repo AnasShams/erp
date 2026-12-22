@@ -70,6 +70,17 @@ class ReportsTest extends TestCase
         $this->actingAs(User::where('role', 'warehouse')->firstOrFail())->get('/accounting/ageing')->assertForbidden();
     }
 
+    public function test_printed_invoice_is_in_english_and_arabic_whatever_language_the_viewer_uses(): void
+    {
+        $invoice = $this->sale();
+        $this->actingAs(User::where('role', 'accountant')->firstOrFail());
+
+        foreach ([null, 'ar'] as $locale) {
+            $page = $locale ? $this->withUnencryptedCookie('locale', $locale) : $this;
+            $page->get("/invoices/{$invoice->id}/print")->assertOk()->assertSee('Tax invoice / فاتورة ضريبية')->assertSee('Balance due / ')->assertSee('dir="ltr"', false);
+        }
+    }
+
     public function test_printable_invoice_shows_lines_vat_and_company_vat_number(): void
     {
         $invoice = $this->sale();

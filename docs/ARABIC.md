@@ -16,7 +16,7 @@
 - Data people type or that the system seeds: the chart-of-accounts names, product and customer names, audit-log details.
 - Error messages built from several parts at run time (some `DomainException` texts with numbers in them).
 - Email notifications (invitation) and the platform owner portal.
-- The printed invoice follows the language of the person printing it; ZATCA expects simplified invoices in Arabic, so a bilingual print (Arabic and English side by side) is the better final form.
+- The printed invoice is always bilingual ("English / Arabic" on every label, left to right), whatever language the person printing reads. Typed data (customer, item names, credit-note reasons) stays as entered. The ZATCA QR and the "not accepted yet" warning are unchanged.
 - Numbers and dates stay in Western digits (1, 2, 3), the usual choice for Saudi business documents.
 - Arabic web font: none is bundled; the browser's own Arabic font is used. Bundle IBM Plex Sans Arabic (free licence) when you want the same look on every device.
 - The language is per browser, not per user account (needs a `users.locale` column).
