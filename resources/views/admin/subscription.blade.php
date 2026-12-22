@@ -15,12 +15,13 @@
     @if ($testMode)<p class="muted">{{ __('Test mode: no real money is taken. Pay with one of Tap\'s test cards.') }}</p>@endif
     <table><thead><tr><th>{{ __('Plan') }}</th><th class="num">{{ __('Per month') }}</th><th class="num">{{ __('Per year') }}</th><th></th></tr></thead><tbody>
     @foreach ($plans as $p)
-        <tr><td>{{ $p->name }}</td>
+        @php $current = $subscription->status === 'active' && $subscription->ends_at?->isFuture() && $p->id === $subscription->plan_id; @endphp
+        <tr><td>{{ $p->name }} @if ($current)<span class="badge paid">{{ __('Current plan') }}</span>@endif</td>
             <td class="num">{{ $p->price_monthly !== null ? number_format($p->price_monthly, 2).' '.$currency : '–' }}</td>
             <td class="num">{{ $p->price_yearly !== null ? number_format($p->price_yearly, 2).' '.$currency : '–' }}</td>
             <td><form method="POST" action="{{ route('billing.checkout') }}">@csrf<input type="hidden" name="plan_id" value="{{ $p->id }}">
-                @if ($p->price_monthly !== null)<button class="btn ghost sm" name="cycle" value="monthly">{{ __('Pay monthly') }}</button>@endif
-                @if ($p->price_yearly !== null)<button class="btn sm" name="cycle" value="yearly">{{ __('Pay yearly') }}</button>@endif
+                @if ($p->price_monthly !== null)<button class="btn ghost sm" name="cycle" value="monthly">{{ $current ? __('Add a month') : __('Pay monthly') }}</button>@endif
+                @if ($p->price_yearly !== null)<button class="btn sm" name="cycle" value="yearly">{{ $current ? __('Add a year') : __('Pay yearly') }}</button>@endif
             </form></td></tr>
     @endforeach
     </tbody></table>
