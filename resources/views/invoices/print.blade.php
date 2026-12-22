@@ -7,7 +7,7 @@ body{font:13px/1.45 'IBM Plex Sans',system-ui,sans-serif;color:#0f172a;max-width
 h1{font-size:20px;margin:0}.muted{color:#475569}.num{text-align:end}.ar{direction:rtl}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:3px solid #0f172a;padding-bottom:12px}
 .meta{border-collapse:collapse}.meta td{padding:2px 0 2px 14px;border:0}.meta td:first-child{color:#475569;padding-left:0}
-.parties{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.parties{display:flex;gap:12px;margin:14px 0}.parties .box{flex:1}
 .box{border:1px solid #cbd5e1;border-radius:4px;padding:10px 12px}.box h2{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#475569;margin:0 0 6px}
 .box strong{font-size:14px}.box div{margin-top:1px}
 table.lines{width:100%;border-collapse:collapse;margin:6px 0 12px}
