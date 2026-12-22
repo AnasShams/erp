@@ -77,8 +77,20 @@ class ReportsTest extends TestCase
 
         foreach ([null, 'ar'] as $locale) {
             $page = $locale ? $this->withUnencryptedCookie('locale', $locale) : $this;
-            $page->get("/invoices/{$invoice->id}/print")->assertOk()->assertSee('Tax invoice / فاتورة ضريبية')->assertSee('Balance due / ')->assertSee('dir="ltr"', false);
+            $page->get("/invoices/{$invoice->id}/print")->assertOk()->assertSee('Tax invoice / <bdi>فاتورة ضريبية</bdi>', false)->assertSee('Balance due / ')->assertSee('dir="ltr"', false);
         }
+    }
+
+    public function test_printed_invoice_has_seller_and_buyer_blocks_with_addresses_and_vat_numbers(): void
+    {
+        $invoice = $this->sale();
+        $company = \App\Models\Company::findOrFail(\App\Support\Tenant::id());
+        $company->update(['settings' => array_replace($company->settings ?? [], ['seller' => ['crn' => '1010123456', 'street' => 'King Fahd Road', 'building_number' => '1234', 'district' => 'Olaya', 'city' => 'Riyadh', 'postal_code' => '12211', 'additional_number' => '5678']])]);
+        $invoice->partner->update(['vat_number' => '399999999900003', 'street' => 'Prince Sultan St', 'building_number' => '4321', 'city' => 'Jeddah', 'postal_code' => '23442']);
+
+        $this->actingAs(User::where('role', 'accountant')->firstOrFail())->get("/invoices/{$invoice->id}/print")->assertOk()
+            ->assertSeeInOrder(['Seller', '1234 King Fahd Road', 'Olaya', 'Riyadh 12211', 'Additional no. 5678', '300111222333444', '1010123456', 'Buyer', '4321 Prince Sultan St', 'Jeddah 23442', '399999999900003'])
+            ->assertSee('Date of issue / <bdi>تاريخ الإصدار</bdi>', false);
     }
 
     public function test_printable_invoice_shows_lines_vat_and_company_vat_number(): void

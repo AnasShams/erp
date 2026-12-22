@@ -87,7 +87,28 @@ class InvoiceController extends Controller
             }
         }
 
-        return view('invoices.print', ['invoice' => $invoice, 'lines' => $lines, 'company' => $company, 'qr' => $qr, 'notice' => $notice]);
+        $us = $this->party($company->name, $vatNo, $company->settings['seller'] ?? [], ['CR no.' => $company->settings['seller']['crn'] ?? null]);
+        $them = $this->party($invoice->partner->name, $invoice->partner->vat_number, $invoice->partner->only(['street', 'building_number', 'district', 'city', 'postal_code', 'additional_number', 'country']) + ['free' => $invoice->partner->address],
+            [$invoice->partner->id_scheme ? $invoice->partner->id_scheme.' no.' : 'ID no.' => $invoice->partner->vat_number ? null : $invoice->partner->id_number, 'Phone' => $invoice->partner->phone, 'Email' => $invoice->partner->email]);
+        [$seller, $buyer] = $invoice->type === 'customer' ? [$us, $them] : [$them, $us];
+
+        return view('invoices.print', ['invoice' => $invoice, 'lines' => $lines, 'company' => $company, 'qr' => $qr, 'notice' => $notice, 'seller' => $seller, 'buyer' => $buyer]);
+    }
+
+    /** One side of the invoice as the printed page shows it: name, address lines, VAT number and other identifiers. Empty parts are left out. */
+    private function party(string $name, ?string $vat, array $a, array $ids): array
+    {
+        $line = fn (...$parts) => trim(implode(' ', array_filter($parts, fn ($p) => filled($p))));
+
+        return [
+            'name' => $name, 'vat' => $vat,
+            'address' => array_values(array_filter([
+                $line($a['building_number'] ?? null, $a['street'] ?? null), $a['district'] ?? null, $line($a['city'] ?? null, $a['postal_code'] ?? null),
+                filled($a['additional_number'] ?? null) ? 'Additional no. '.$a['additional_number'] : null, $a['free'] ?? null,
+                ($a['country'] ?? null) && $a['country'] !== 'SA' ? $a['country'] : 'Saudi Arabia',
+            ], fn ($l) => filled($l))),
+            'ids' => array_filter($ids, fn ($v) => filled($v)),
+        ];
     }
 
     public function credit(Request $request, Invoice $invoice, InvoiceService $service)
