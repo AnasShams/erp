@@ -26,7 +26,7 @@ Stock ledger > "Adjust stock": choose Product and Warehouse, enter the Quantity 
 
 ## VAT and tax invoices [user.manage]
 Companies > the company's VAT box: set the VAT rate (for example 15) and the company's VAT number (15 digits, starts and ends with 3). With rate 0 (the default) no VAT is charged. Each product has its own treatment: Standard is charged VAT, Zero-rated and Exempt are not but are reported separately.
-Invoices & bills > open an invoice > "Print / PDF" gives a printable tax invoice. Customer invoices show a ZATCA QR code only when the company has a valid VAT number. Accounting > VAT report shows VAT on sales, VAT on purchases and the VAT to pay for a date range.
+Invoices & bills > open an invoice > "Download PDF" gives the tax invoice as a PDF file. Customer invoices show a ZATCA QR code only when the company has a valid VAT number. Accounting > VAT report shows VAT on sales, VAT on purchases and the VAT to pay for a date range.
 
 ## Credit note [invoice.void]
 Open the customer invoice > Credit note form: Amount before VAT, Date, Reason > "Issue credit note". It reduces what the customer owes, with its share of the VAT. It cannot be more than the open balance. Credit notes are money only; they do not return stock.
